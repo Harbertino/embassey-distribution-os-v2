@@ -3635,6 +3635,14 @@ function openComposer(){
         url:val('cmp-cta-url'),type:val('cmp-gtype'),start:val('cmp-start'),end:val('cmp-end'),media:mediaOn()});
       else pv.innerHTML=articlePreview(d,{headline:val('cmp-headline'),body:val('cmp-text'),slug:f.slug,
         answer:val('cmp-answer'),facts:val('cmp-facts'),media:mediaOn()});
+      const contractPlatform=selGroup==='website'?'website':selGroup;
+      const contractFormat=selGroup==='google'?'post':selGroup==='website'?'article':f.format||'post';
+      const previewContract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(contractPlatform,contractFormat);
+      pv.insertAdjacentHTML('afterbegin',`<section class="creative-contract" aria-label="Platform format preview contract">
+        <div><strong>${esc(d.name)} · ${esc(formatLabel(contractFormat))}</strong><span>${esc(contractPlatform)} / ${esc(contractFormat)} · ${esc(previewContract?.aspect||'unknown')} aspect</span></div>
+        <p>Editor: <code>${esc(previewContract?.editor||'unsupported')}</code> · Preview: <code>${esc(previewContract?.preview||'unsupported')}</code></p>
+        <small>Format checks: ${esc((previewContract?.checks||[]).join(' · '))}</small>
+      </section>`);
       if(selectedMedia && mediaObjectUrl){
         const isVideo=selectedMedia.type.startsWith('video/');
         pv.insertAdjacentHTML('beforeend',isVideo
