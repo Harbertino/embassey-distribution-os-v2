@@ -1,0 +1,1 @@
+{"$schema":"https://schema.tauri.app/config/2","productName":"Embassey Distribution OS","version":"0.4.0","identifier":"ng.embassey.distribution-os","build":{"frontendDist":".."},"app":{"windows":[{"title":"Embassey Distribution OS","width":1200,"height":800,"minWidth":360,"minHeight":600}]},"bundle":{"active":true,"targets":["nsis"],"icon":["icons/icon.png"]}}

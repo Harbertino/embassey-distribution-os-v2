@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Embassey Distribution OS</title>
+<meta name="description" content="Agents create. You approve exact text. System distributes. Receipts prove it.">
+<meta name="theme-color" content="#0b1226">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Distribution OS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="public/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="public/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <div class="brand"><img src="public/icons/emblem-96.png" alt="" width="44" height="44"><div><strong>Distribution OS</strong><span>Embassey Group · AI CHIEF PRIEST</span></div></div>
+  <button id="nav-toggle" aria-expanded="true" aria-controls="main-nav" title="Collapse or expand navigation">Hide menu</button>
+  <button id="install" hidden>Install app</button>
+</header>
+<div id="trail" class="trail" hidden></div>
+<main id="view" tabindex="-1" aria-live="off"></main>
+<nav class="doors" id="main-nav" aria-label="Main">
+  <button data-door="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Today</button>
+  <button data-door="matrix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>Matrix</button>
+  <button data-door="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11h-6l-2 3h-2l-2-3H3zm3 3v5h4l1.5 2h1L14 13h4V8z"/></svg>Inbox</button>
+  <button data-door="approvals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Approvals <b id="appr-count"></b></button>
+  <button data-door="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>More</button>
+</nav>
+<script src="src/config.js"></script>
+<script src="src/data.js"></script>
+<script src="src/prompts.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

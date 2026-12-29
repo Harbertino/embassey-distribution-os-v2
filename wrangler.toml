@@ -1,0 +1,5 @@
+# Cloudflare Pages (production, free, commercial-ok). Deploy: connect repo in Pages dashboard,
+# build command: (none), output directory: .
+name = "embassey-distribution-os"
+compatibility_date = "2026-12-28"
+pages_build_output_dir = "."
