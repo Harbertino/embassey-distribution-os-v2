@@ -3534,7 +3534,7 @@ function openComposer(){
     const channelId=()=>liveIds[selId]||selId;
     const val=id=>$c(id)?$c(id).value.trim():'';
     const checked=id=>!!($c(id)&&$c(id).checked);
-    const mediaOn=()=>!!(($c('cmp-file')&&$c('cmp-file').files[0])||val('cmp-link'));
+    const mediaOn=()=>!!(selectedMedia||($c('cmp-file')&&$c('cmp-file').files[0])||val('cmp-link'));
     function fields(){
       if(selGroup==='facebook'){ const lines=[val('cmp-text')];
         if(val('cmp-feeling')) lines.push('— '+val('cmp-feeling'));
@@ -3642,6 +3642,9 @@ function openComposer(){
           : `<div class="creative-live-slot"><strong>Selected image · destination preview</strong><img class="creative-live-media" alt="Selected image in destination preview" src="${mediaObjectUrl}" style="object-position:${mediaCrop.x}% ${mediaCrop.y}%;transform:scale(${mediaCrop.zoom/100})"></div>`);
       }
       const workbench=$c('cmp-media-workbench'), controls=$c('cmp-media-controls');
+      if($c('cmp-media-zoom')) $c('cmp-media-zoom').value=mediaCrop.zoom;
+      if($c('cmp-media-x')) $c('cmp-media-x').value=mediaCrop.x;
+      if($c('cmp-media-y')) $c('cmp-media-y').value=mediaCrop.y;
       if(workbench){
         if(selectedMedia && mediaObjectUrl){
           const isVideo=selectedMedia.type.startsWith('video/');
@@ -3757,7 +3760,7 @@ function openComposer(){
       if(!sbToken()){ saveDraft();
         msg.innerHTML='<span class="pill bad">Login first (More → Owner login)</span> Draft saved on this device — not inserted, nothing faked.';
         return; }
-      const link=val('cmp-link'), file=$c('cmp-file')&&$c('cmp-file').files[0];
+      const link=val('cmp-link'), file=selectedMedia||($c('cmp-file')&&$c('cmp-file').files[0]);
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       if(file){ msg.textContent='This file is available in the local preview only. Secure authenticated upload is not configured, so it cannot be submitted to Approvals. Use an approved HTTPS hosted asset or remove the local file.'; return; }
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
