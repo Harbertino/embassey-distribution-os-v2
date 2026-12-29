@@ -2,6 +2,7 @@
 // Run: node tests/fix-pwa.test.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
+import '../src/creative-registry.js';
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
