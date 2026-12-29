@@ -246,3 +246,41 @@ AI agents may inspect approved sources, generate and edit content, assess qualit
 ### Implementation gate
 
 Before declaring these capabilities complete, inspect current registries, prompt flows, editors, preview components, asset connectors, browser tooling and media pipeline; map each requirement to concrete code and tests; then implement in isolated slices. Browser-based recording, Drive access, image editing and video rendering must be proven with real permitted test flows. Documentation alone is not implementation evidence.
+
+
+## Mandatory platform and page compliance gate — owner directive (29 Dec 2026)
+
+**Release rule:** no generated post, caption, creative, video, article, reply draft or other distribution item may be marked owner-approval-ready until it has passed a destination-specific compliance assessment against the applicable platform's current official policies, product/page guidance, publishing specifications and content restrictions.
+
+This gate applies to the exact destination surface and account/page, not merely to a broad platform label. For example, Facebook Page content must be checked against the relevant Facebook/Meta Page and format rules; Google Business Profile content against Google Business Profile content and representation policies; YouTube content against YouTube Community Guidelines, monetisation/advertising rules where relevant, metadata and format requirements; and website/blog content against the site's own editorial, legal, accessibility, privacy and SEO requirements. Applicable law and Embassey governance rules are additional constraints, not substitutes for platform rules.
+
+### Required compliance record per content item
+
+Carry and retain:
+- Destination platform, exact page/account or site, format and intended distribution surface.
+- Applicable policy/guidance source URLs, source owner, retrieval/verification timestamp and policy version or effective date where available.
+- Format-specific technical constraints (dimensions, duration, aspect ratio, character/metadata limits, link/media requirements and other current specifications).
+- A structured checklist result with evidence or rationale for each applicable requirement.
+- Detected risk flags, unresolved questions, reviewer/agent identity and assessment timestamp.
+- Content version/hash and associated visual/media version so the compliance result is bound to the exact text and creative reviewed.
+
+### Decision model
+
+- **PASS:** every applicable mandatory check has evidence and no unresolved material risk. The item may proceed to the separate owner-approval stage; compliance PASS is not owner approval.
+- **CORRECTION_REQUIRED:** an objective, safely correctable violation exists. Return only that item to its correction workflow with the precise failed rule and correction instruction; reassess the corrected version from the beginning.
+- **MANUAL_REVIEW / BLOCKED:** policy interpretation is ambiguous, the source cannot be verified as current, or the item raises legal, safety, privacy, regulated-content, misleading-claims, impersonation, intellectual-property, election/political, health/finance or other elevated-risk concerns. Do not pass it by assumption.
+- **FAIL:** a clear non-compliant item must not proceed to owner approval or distribution until materially corrected and revalidated.
+
+No compliance score may override a failed mandatory rule. A pass for one platform or format must not be reused for another destination or materially changed content. Any edit to text, media, metadata, destination, page or format invalidates the affected assessment and requires revalidation.
+
+### Source-of-truth and freshness
+
+Use the platform/provider's official policy and help documentation as the primary source. Third-party summaries may help discovery but cannot establish compliance. The policy registry must track source URL, retrieval time, applicable region/account/format and version/effective date where the provider exposes it. Recheck policies on a scheduled cadence and before release when rules are known to change or the content is high risk. If the authoritative source is unavailable or freshness cannot be established, mark the assessment unverified and block approval readiness.
+
+### Governance boundary and truthful claims
+
+The target is complete compliance with every applicable verified requirement. However, the system must not claim literal “100% compliance” as an absolute guarantee: platforms can change rules, enforcement can be contextual, and some policy interpretations require human judgment. The defensible operational standard is **100% of applicable mandatory checks completed, evidence-backed and passed at the time of assessment**, with all uncertainty blocked or escalated. Compliance PASS never authorises publishing, scheduling or sending. Exact-text and exact-visual owner approval remain independent gates, and auto-send remains OFF.
+
+### Implementation status
+
+This is an owner-mandated acceptance criterion, not a claim that the current application already performs live policy retrieval or complete automated compliance validation. Implementation requires a versioned platform/page policy registry, format-aware rules, evidence-backed validators, freshness monitoring, per-item correction/manual-review routing, regression tests and browser E2E proof. Do not mark this gate complete until those capabilities are implemented and tested against authoritative current sources for every supported destination and format.
