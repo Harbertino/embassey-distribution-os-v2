@@ -59,6 +59,7 @@ const view = $('#view'), trail = $('#trail');
 const DOORS = ['today','matrix','inbox','approvals','more'];
 const LABEL = {today:'Today',matrix:'Matrix',inbox:'Inbox',approvals:'Approvals',more:'More'};
 let current = 'today', stack = [], forwardStack = [];
+let renderGeneration = 0;
 const state = { mxQ:'', mxFilter:'all', mxShown:25, inboxDoor:'all',
   selected:new Set(), waivers:new Set(), scrolls:{} };
 try { Object.assign(state, JSON.parse(localStorage.getItem('edos_state')||sessionStorage.getItem('edos_state')||'{}'),
@@ -397,6 +398,7 @@ function go(door,opts={}){
   if(opts.inboxDoor) state.inboxDoor=opts.inboxDoor;
   saveState(); render(door,opts); }
 function render(door, opts={}){
+  const generation = ++renderGeneration;
   door = DOORS.includes(door)?door:'today';
   // Tapping the current bottom-nav door = scroll to top (platform convention),
   // never a wasteful re-render that loses place/selection.
@@ -426,7 +428,10 @@ function render(door, opts={}){
   // Focus the new screen heading for keyboard/screen-reader users (not on boot).
   if(opts.focus!==false && !opts.anchor){ const h1=view.querySelector('h1');
     if(h1){ h1.tabIndex=-1; h1.focus({preventScroll:true}); } }
-  Promise.resolve(hydrateLive(door)).then(()=>{ if(opts.anchor) jumpTo(opts.anchor); updateDock(); });
+  Promise.resolve(hydrateLive(door,generation)).then(()=>{
+    if(generation!==renderGeneration || current!==door) return;
+    if(opts.anchor) jumpTo(opts.anchor); updateDock();
+  }).catch(()=>{});
 }
 function jumpTo(sel){ const t=document.querySelector(sel); if(!t) return false;
   t.scrollIntoView({behavior:'smooth',block:'start'});
@@ -895,7 +900,9 @@ function renderAuth(){
       render('more',{fromHistory:true,replace:true}); });
 })();
 
-async function hydrateLive(door){
+async function hydrateLive(door,generation=renderGeneration){
+  const isCurrent=()=>generation===renderGeneration && current===door;
+  if(!isCurrent()) return;
   renderAuth();
   if(door==='more') bindPrompts();
   view.querySelectorAll('[data-more-target]').forEach(b=>b.onclick=()=>{
@@ -923,6 +930,7 @@ async function hydrateLive(door){
   try{
     if(door==='today' && $('#live-counts')){
       const [c]=await sbFetch('/rest/v1/v_live_counts?select=*');
+      if(!isCurrent()) return;
       $('#live-counts').innerHTML=`<h2>Live brief</h2><div class="grid">
         ${[['Awaiting approval',c.awaiting],['Pipeline',c.pipeline],['Drive assets',c.drive_assets],
            ['Connectors live',c.connectors_live+'/'+c.connectors_total],['Channels',c.channels],
@@ -933,6 +941,7 @@ async function hydrateLive(door){
       const [pipeRows,inboxRows]=await Promise.all([
         sbFetch('/rest/v1/pipeline_posts?select=status,channel_id&limit=400').catch(()=>[]),
         sbFetch('/rest/v1/inbox_threads?select=door,needs_reply&limit=100').catch(()=>[])]);
+      if(!isCurrent()) return;
       if($('#live-viz')){
         const byStatus={}, byChannel={};
         pipeRows.forEach(r=>{byStatus[r.status]=(byStatus[r.status]||0)+1;
@@ -969,6 +978,7 @@ async function hydrateLive(door){
         sbFetch('/rest/v1/pipeline_posts?status=eq.scheduled&select=channel_id,title,target_at&order=target_at.asc&limit=3'),
         sbFetch('/rest/v1/inbox_threads?needs_reply=eq.true&select=id,door,channel_id&limit=50'),
         sbFetch('/rest/v1/queue_posts?status=eq.delivered&select=id,channel_id,title,scheduled_at,permalink,created_at,status&order=scheduled_at.desc&limit=3')]);
+      if(!isCurrent()) return;
       const fmt=t=>t?new Date(t).toLocaleString('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' WAT':'No date';
       if($('#live-decisions')) $('#live-decisions').innerHTML=`<h2>Your 3 decisions</h2><div class="decisions">
         <button class="card decision" data-go="approvals"><span class="big">${esc(c.awaiting)}</span><strong>Approve exact text</strong><small>Review in batches of 25. Approval posts nothing.</small></button>
@@ -980,10 +990,15 @@ async function hydrateLive(door){
       bindGo();
     }
     if(door==='approvals' && $('#live-approvals')) await loadApprovals();
+    if(!isCurrent()) return;
     if(door==='matrix' && $('#live-matrix')) await loadMatrix();
+    if(!isCurrent()) return;
     if(door==='inbox' && $('#live-inbox')) await loadInbox();
+    if(!isCurrent()) return;
     if(door==='more') await loadMore();
+    if(!isCurrent()) return;
   }catch(e){
+    if(!isCurrent()) return;
     const el=$('#live-counts')||$('#live-matrix')||$('#live-inbox')||$('#live-approvals')||$('#live-connectors');
     if(el) errorBox(el,e.message,()=>hydrateLive(door));
   }
