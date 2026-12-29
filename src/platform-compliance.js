@@ -20,8 +20,20 @@
       return u.protocol === 'https:' && hosts.some(h => u.hostname === h || u.hostname.endsWith('.' + h));
     } catch { return false; }
   }
+  function platformForChannel(channelId) {
+    const c = String(channelId || '').toLowerCase();
+    if (/^(fb|facebook)[-_]/.test(c)) return 'facebook';
+    if (/^(gbp|google)[-_]/.test(c)) return 'google';
+    if (/^(yt|youtube)[-_]/.test(c)) return 'youtube';
+    if (/^(web|website)[-_]/.test(c)) return 'website';
+    if (/^(tt|tiktok)[-_]/.test(c)) return 'tiktok';
+    if (/^x[-_]/.test(c)) return 'x';
+    if (/^(tg|telegram)[-_]/.test(c)) return 'telegram';
+    if (/^(wa|whatsapp)[-_]/.test(c)) return 'whatsapp';
+    return '';
+  }
   function assess(post, evidence, now = Date.now()) {
-    const platform = String(post?.platform || platformOf(post?.channel_id) || '').toLowerCase();
+    const platform = String(post?.platform || platformForChannel(post?.channel_id) || '').toLowerCase();
     const destinationId = String(post?.channel_id || '');
     const format = String(post?.format || 'post').toLowerCase();
     const reasons = [];
