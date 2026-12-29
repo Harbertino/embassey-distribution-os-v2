@@ -69,3 +69,12 @@ assert.match(app, /creativeContract=globalThis\.EDOS_CREATIVE_REGISTRY\?\.resolv
   'approval insertion resolves an explicit platform/format contract');
 assert.match(app, /Unsupported creative format — blocked/,
   'unsupported platform/format combinations fail closed before approval insertion');
+
+assert.match(app, /aria-label="Platform format preview contract"/,
+  'live preview exposes the resolved destination and format contract');
+assert.match(app, /Editor: <code>/,
+  'preview identifies the intended editor contract');
+assert.match(app, /Format checks:/,
+  'preview exposes the applicable format-specific checklist');
+assert.match(css, /\.creative-contract\{/,
+  'platform-format contract has dedicated responsive styling');
