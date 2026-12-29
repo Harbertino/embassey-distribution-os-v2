@@ -300,3 +300,12 @@ A first enforceable compliance slice has been added to the V2 audit branch.
 **Important limitation:** this is the enforcement framework, not yet live policy retrieval. No official policy source is automatically fetched or verified by the app today, and no real platform page policy evidence is currently injected. Consequently, content without a valid evidence snapshot remains blocked from owner-approval readiness. This is deliberate fail-closed behaviour. The next slice must implement and test authoritative policy-source ingestion and exact format/page mapping for each supported destination. A successful static unit test is not proof of platform approval or legal compliance.
 
 **Release clock:** launch target remains 1 January 2027. The date is a target, not a basis to waive staging, security, browser E2E, platform policy or owner-approval gates.
+
+
+## Launch sprint — platform/format creative contracts (29 Dec 2026)
+
+Added `src/creative-registry.js` as a canonical platform/format contract registry. It explicitly maps supported destinations and formats to editor type, preview type, media aspect ratio and required format checklist. Initial contracts cover Facebook posts, threads, carousels, Reels, image hooks, long-authority posts and questions; Google Business posts; YouTube long videos and Shorts; TikTok video; X posts; Telegram and WhatsApp channel posts; and website articles.
+
+The existing media-spec builder now consumes the registry instead of independently guessing the aspect ratio. Unsupported combinations are explicitly marked unsupported rather than silently receiving a generic contract. Added regression tests for carousel/thread separation, vertical vs landscape formats, Google photos, website articles and unknown-format rejection.
+
+**Scope boundary:** this is a canonical contract layer and integration into media specification. It does not yet prove that every editor/preview UI has a complete bespoke interactive implementation, nor does it create actual image/video files. Browser E2E must verify each editor/preview path and visual asset production before launch approval.
