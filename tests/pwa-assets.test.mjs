@@ -42,3 +42,10 @@ assert.match(app, /generation!==renderGeneration \|\| current!==door/, 'late hyd
 assert.ok(!/icon-(?:192|512)|apple-touch-icon|maskable-512/.test(html + JSON.stringify(manifest) + sw),
   'no references to removed/missing raster icon assets');
 console.log('pwa-assets.test.mjs PASS');
+assert.match(app, /id="cmp-drop"/, 'composer exposes an interactive drag-and-drop media zone');
+assert.match(app, /chooseLocalMedia\(file\)/, 'composer validates and previews selected local media');
+assert.match(app, /cmp-media-zoom/, 'composer exposes crop zoom controls');
+assert.match(app, /cmp-media-remove/, 'composer allows removing a selected local preview');
+assert.match(app, /Secure authenticated upload is not configured/, 'local preview cannot be mistaken for durable uploaded media');
+assert.match(css, /\.media-drop\.is-dragover/, 'drop zone has an accessible visual drag state');
+assert.match(css, /\.media-live-preview/, 'live media preview has dedicated responsive styling');
