@@ -2770,7 +2770,7 @@ function mediaDesigner(format){
     :format==='single-image-hook'?'Theo (image hook)':'Cleo (poster/thread creative)';
 }
 function mediaSpecFor(platform,format,destId){
-  const contract=window.EDOS_CREATIVE_REGISTRY?.resolve(platform,format||'post');
+  const contract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(platform,format||'post');
   const fallback=platform==='facebook'?'4:5':platform==='google'?'4:3':platform==='youtube'?'16:9':'4:5';
   const aspect=contract?.supported?contract.aspect:fallback;
   const colour=DIVISION_COLOURS[destId]||['Embassey navy/gold','#0b1226'];
