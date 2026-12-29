@@ -50,6 +50,13 @@ Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`,
 - Latest full run for the final audit-branch commit **854b942fd51aa4af8b7c31380a35e8cc8129fb15** completed successfully: [GitHub Actions run 52623868871](https://github.com/Harbertino/embassey-distribution-os-v2/actions/runs/52623868871).
 - This proves syntax checks and the dependency-free Node test suite pass in GitHub Actions; it does not yet prove browser E2E, real auth, RLS denial cases or third-party connector flows.
 
+## Repository exposure review
+
+- GitHub API currently reports the repository visibility as **public**. This is verified account state, not inferred from the URL.
+- `src/config.js` contains the Supabase project URL and publishable/anon key only; the inspected file did not contain a service-role/secret key. Publishable keys are intended for client use only when RLS and grants are correct.
+- Public visibility exposes the full source, operational architecture, project identifiers and documentation. This may be intentional, but the user has not explicitly confirmed that public source visibility is desired.
+- No visibility change was made. Owner decision required before changing the repository to private. Independently, run secret scanning and review historical commits, since current-file inspection cannot establish that no secret was ever committed.
+
 ## P0 — release blockers
 
 ### 1. PWA asset integrity — FIXED ON AUDIT BRANCH
