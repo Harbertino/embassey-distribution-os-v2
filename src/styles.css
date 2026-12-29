@@ -505,3 +505,8 @@ main:has(.receipt){max-width:1120px}
 .media-controls input{width:100%}
 .media-controls button{min-height:38px}
 @media(max-width:620px){.media-controls{grid-template-columns:1fr 1fr}.media-live-preview{max-height:300px}}
+
+.creative-live-slot{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:#f8fafc}
+.creative-live-slot>strong{font-size:13px;color:var(--navy)}
+.creative-live-media{display:block;width:100%;max-height:480px;object-fit:contain;object-position:center;background:#0b1220;border-radius:10px}
+.creative-live-slot img.creative-live-media{transform-origin:center;max-height:520px}
