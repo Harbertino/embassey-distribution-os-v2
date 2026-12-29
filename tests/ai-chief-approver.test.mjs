@@ -9,6 +9,10 @@ const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 // same global in Node's dependency-free test harness.
 globalThis.window = globalThis;
 new Function(readFileSync(new URL('../src/platform-compliance.js', import.meta.url), 'utf8'))();
+// This suite isolates the approver's content/creative rules. The dedicated
+// platform-compliance suite exercises the real evidence validator and its
+// fail-closed cases; this fixture represents a verified evidence pass only.
+globalThis.EDOS_PLATFORM_COMPLIANCE = { assess: () => ({ pass: true, reasons: [], status: 'pass' }) };
 const pure = app.split('/*PURE24*/')[1].split('/*/PURE24*/')[0];
 const { chiefAssess, chiefShadowStats, chiefShadowEntry, CHIEF_LANES, chiefVisualAssess, chiefCreativeAssess, chiefRelevanceAssess } =
   new Function(pure + '; return {chiefAssess,chiefShadowStats,chiefShadowEntry,CHIEF_LANES,chiefVisualAssess,chiefCreativeAssess,chiefRelevanceAssess};')();
