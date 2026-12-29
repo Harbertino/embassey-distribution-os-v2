@@ -179,7 +179,7 @@ function fbPreview(p,bg,extraHTML){
   return `<div class="fb-frame${previewWidth==='phone'?' is-phone':''}">
   <article class="fb-post" aria-label="Facebook Page post preview for ${esc(destinationName(p.channel_id))}">
     <header class="fb-head">
-      <span class="fb-avatar"><img src="public/icons/emblem-96.png" alt="" width="40" height="40"></span>
+      <span class="fb-avatar"><img src="public/icons/icon.svg" alt="" width="40" height="40"></span>
       <span class="fb-who"><strong>${esc(destinationName(p.channel_id))}</strong>
       <small>${esc(whenLabel(p))} · ${toolIcon('globe')} Public</small></span>
       <span class="fb-head-icons" aria-hidden="true"><span>•••</span><span>✕</span></span>
@@ -190,7 +190,7 @@ function fbPreview(p,bg,extraHTML){
       <span>${toolIcon('like')}Like</span><span>${toolIcon('comment')}Comment</span><span>${toolIcon('share')}Share</span>
     </div>
     <div class="fb-commentbox" aria-hidden="true">
-      <span class="fb-avatar fb-avatar-sm"><img src="public/icons/emblem-96.png" alt="" width="28" height="28"></span>
+      <span class="fb-avatar fb-avatar-sm"><img src="public/icons/icon.svg" alt="" width="28" height="28"></span>
       <span class="fb-comment-input">Write a comment…</span>
     </div>
     ${extraHTML||''}
@@ -2946,7 +2946,7 @@ function fbCommentsHTML(pkg,destName){
   const rich=t=>esc(t).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|[a-z0-9.-]+\.(?:com|me)\/[^\s<]+|#[A-Za-z0-9_]+)/gi,
     '<span class="fb-link">$1</span>');
   const one=(label,cls,text)=>`<div class="fb-comment ${cls}">
-    <span class="fb-avatar fb-avatar-sm"><img src="public/icons/emblem-96.png" alt="" width="28" height="28"></span>
+    <span class="fb-avatar fb-avatar-sm"><img src="public/icons/icon.svg" alt="" width="28" height="28"></span>
     <span class="fb-comment-bubble"><strong>${esc(destName||'Embassey')}</strong>
     <span class="fb-comment-label">${esc(label)}</span>
     <span class="fb-comment-text">${rich(text)}</span></span></div>`;
@@ -3228,7 +3228,7 @@ const SOCIAL_ASPECT={tiktok:'9:16',x:'16:9',telegram:'16:9',whatsapp:'4:5'};
 function socialPreview(d,f,platform){
   const aspect=SOCIAL_ASPECT[platform]||'4:5';
   return `<div class="fb-frame${previewWidth==='phone'?' is-phone':''}"><article class="fb-post" aria-label="${esc(d.name)} preview">
-    <header class="fb-head"><span class="fb-avatar"><img src="public/icons/emblem-96.png" alt="" width="40" height="40"></span>
+    <header class="fb-head"><span class="fb-avatar"><img src="public/icons/icon.svg" alt="" width="40" height="40"></span>
     <span class="fb-who"><strong>${esc(d.name)}</strong><small>${esc(d.sub)}</small></span></header>
     <div class="fb-body">${fbRichText(f.text||'Story hook -> pain -> need -> solution -> proof -> one CTA previews here.')}</div>
     <div class="fb-media"><img alt="Creative preview" loading="lazy" src="${creativeSvg({title:f.text||d.name},'#0b1226',aspect)}">
