@@ -53,7 +53,7 @@ assert.ok(!/\.dest-(row|head)[^{]*\{[^}]*white-space:nowrap/.test(css));
 assert.equal(CREATE_GROUPS[0].destinations[0].id, 'fb-academy');
 assert.ok(CREATE_GROUPS[0].destinations.some(d => d.name.length >= 40));
 assert.ok(app.includes('EMBASSEY') && !app.includes('hero-logo'));
-assert.ok(sw.includes('v30-pwa-assets'));
+assert.ok(sw.includes('v31-creative-studio'));
 assert.ok(sw.includes("url.pathname === '/health'"));
 assert.ok(sw.includes("startsWith('/api/')") && sw.includes("startsWith('/auth/')"));
 assert.ok(sw.includes("'src/prompts.js'"));
