@@ -1402,6 +1402,13 @@ function chiefAssess(p,ctx){
     if(!pass){ defects.push(defect); reasons.push(label+': '+defect);
       if(severity==='park') hardPark=true; } };
   check('destination','Named destination',!!(p&&p.channel_id),'No destination named — park, name Page/profile/Website/channel first.','park');
+  const policyCheck=window.EDOS_PLATFORM_COMPLIANCE
+    ? window.EDOS_PLATFORM_COMPLIANCE.assess({channel_id:p&&p.channel_id,format:p&&p.format,
+        contentHash:ctx.contentHash||'',visualHash:ctx.visualHash||''},ctx.complianceEvidence)
+    : {pass:false,reasons:['Platform compliance engine unavailable.']};
+  if(!policyCheck.pass) triage.push('policy');
+  check('platform-compliance','Current destination-specific policy compliance',policyCheck.pass,
+    'BLOCKED — '+policyCheck.reasons.join(' ')+' No owner-approval readiness until current official policy evidence is bound to the exact text, visual, destination and format.','review');
   check('template','Template compliance',v.flag==='compliant',(v.reason||'Template gate failed.')+' Park for trim/fix, exact text preserved.','park');
   check('body','Exact text present',body.trim().length>=20,'Body missing/too short to approve exact text.','park');
   const norm=chiefNorm(body), tnorm=chiefNorm(title);
