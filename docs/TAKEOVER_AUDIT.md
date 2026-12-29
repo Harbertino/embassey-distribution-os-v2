@@ -186,3 +186,20 @@ The V2 branch now contains a containment fix:
 This is a safety correction, **not** completion of durable media upload. Proper local upload remains blocked pending a dedicated bucket, narrowly scoped authenticated Storage policies, MIME/size validation, object retrieval verification, and a staging test. No bucket was created in production.
 
 The audit update was committed on the active branch; CI must be checked against the latest branch HEAD before this slice is called verified.
+
+
+### Phase 2 implementation update — idempotency (29 Dec 2026)
+
+A follow-up read-only audit corrected and refined the initial idempotency finding:
+
+- The live `pipeline_posts` table already has a partial unique index on non-null `external_ref` (`pipeline_external_ref_uq`).
+- It also has a partial unique index on `dedupe_key` for active statuses (`awaiting`, `approved`, `scheduled`, `live`).
+- Current live population at inspection: 248 rows; all 248 have non-null, distinct `external_ref` values and distinct `dedupe_key` values.
+- No duplicate `external_ref` values or duplicate normalized body/title pairs per channel were found in the inspected dataset.
+- The application composer and Feed In insert paths nevertheless omitted `external_ref`, so newly created UI records were not participating in the existing external-reference uniqueness protection. This is an application integration gap, not an absent database index.
+
+The V2 branch now derives a deterministic `edos-v2:<SHA-256>` external reference from normalized destination, title and exact package body, and includes it in both composer and Feed In inserts. The browser's Web Crypto API is required; if unavailable, the operation fails closed instead of inserting an item without an idempotency reference. The existing database unique index remains the final concurrency guard for identical generated references.
+
+This does not retroactively reconcile legacy rows against the new hash scheme, and the existing UI duplicate lookup remains a secondary convenience check rather than the source of truth. A duplicate-key response must be treated as a held/retry-safe result, not retried with a new reference. No production database change was made.
+
+The previous audit wording that described the database as lacking a uniqueness constraint was inaccurate; the finding is now specifically the omission of stable references from these UI insert paths.
