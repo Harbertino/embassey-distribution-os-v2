@@ -510,3 +510,9 @@ main:has(.receipt){max-width:1120px}
 .creative-live-slot>strong{font-size:13px;color:var(--navy)}
 .creative-live-media{display:block;width:100%;max-height:480px;object-fit:contain;object-position:center;background:#0b1220;border-radius:10px}
 .creative-live-slot img.creative-live-media{transform-origin:center;max-height:520px}
+
+/* Creative contract: make destination/format fidelity visible during editing. */
+.creative-contract{display:grid;gap:5px;margin:10px 0;padding:12px 14px;border:1px solid var(--gold);border-left:4px solid var(--gold);border-radius:12px;background:#fffaf0;color:var(--ink)}
+.creative-contract>div{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.creative-contract>div strong{font-size:14px}.creative-contract>div span,.creative-contract small{color:var(--muted);font-size:12px}
+.creative-contract p{margin:0;font-size:12px}.creative-contract code{font-size:11px;background:#eef2f6;border-radius:5px;padding:2px 5px;overflow-wrap:anywhere}
