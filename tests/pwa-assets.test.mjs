@@ -26,6 +26,11 @@ assert.ok(shellBlock[1].includes('src/prompts.js'), 'prompt library is available
 const app = readFileSync(resolve(root, 'src/app.js'), 'utf8');
 assert.ok(app.includes('public/icons/icon.svg'), 'app uses the existing local icon for preview avatars');
 assert.ok(existsSync(resolve(root, 'public/icons/icon.svg')), 'app preview avatar asset exists');
+assert.ok(!app.includes('device-file:'), 'local files are never represented as fake storage paths');
+assert.match(app, /id="cmp-file"[^>]*disabled/, 'composer local file upload is disabled until Storage is configured');
+assert.match(app, /id="sh-file"[^>]*disabled/, 'post-sheet local file upload is disabled until Storage is configured');
+assert.ok(app.includes('storage_path:link,'), 'media metadata stores only an HTTPS hosted media reference');
+
 assert.ok(!/icon-(?:192|512)|apple-touch-icon|maskable-512/.test(html + JSON.stringify(manifest) + sw),
   'no references to removed/missing raster icon assets');
 console.log('pwa-assets.test.mjs PASS');
