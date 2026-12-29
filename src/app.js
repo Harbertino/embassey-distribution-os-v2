@@ -2203,7 +2203,7 @@ function openSheet(rows,i){
     ${p.permalink?`<p><a href="${esc(p.permalink)}" target="_blank" rel="noopener">Open permalink</a></p>`:''}
     <section class="row" id="sh-creative"><strong>Creative / media</strong><br>
     <small>Cleo brief: hook ≤6 words · real portrait · AI CHIEF PRIEST tag · ${esc(p.format||'post')} format. Moses QA ≥95, or your explicit words-only approval (picture/video before scheduling).</small><br>
-    <label>Attach image/video ≤25MB <input id="sh-file" type="file" accept="image/*,video/*"></label>
+    <label>Local file upload unavailable — Storage bucket is not configured <input id="sh-file" type="file" accept="image/*,video/*" disabled></label>
     <label>or hosted media link <input id="sh-link" type="url" placeholder="https://…"></label>
     <p><button id="sh-save-media">Save media note</button> <span id="sh-media-msg" aria-live="polite"></span></p>
     <div id="sh-media"></div></section>
@@ -2254,12 +2254,12 @@ function openSheet(rows,i){
       sh.querySelector('#sh-save-media').onclick=async()=>{
         const msg=sh.querySelector('#sh-media-msg'), link=sh.querySelector('#sh-link').value.trim(),
               f=mf.files[0];
-        if(!link && !f){ msg.textContent='Attach a file or paste a hosted link first.'; return; }
+        if(!link){ msg.textContent='Local file upload is disabled until authenticated Supabase Storage is configured. Paste an HTTPS hosted media link.'; return; }
         if(link && !/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
         const kind=/reel/i.test(p.format||'')?'reel_cover':/thumb/i.test(p.format||'')?'thumbnail':'poster';
         try{ const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
             headers:{Prefer:'return=representation'},
-            body:JSON.stringify({kind,storage_path:link||('device-file:'+f.name),
+            body:JSON.stringify({kind,storage_path:link,
               hook:(p.title||'').split(/\s+/).slice(0,6).join(' ')})});
           await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,{method:'PATCH',
             headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:asset.id})});
@@ -3340,8 +3340,8 @@ function openComposer(){
     <span aria-hidden="true"></span>${label}</label>`;
   const counter=id=>`<p class="char-count" id="${id}" aria-live="polite"></p>`;
   const mediaRow=label=>row('creative',label,'Ready',
-    'Accompanying image ships alongside every package: stored image prompt (creative director Agent IDAN/Cleo + designer Cleo/Theo/Nina by format), template-rendered preview in the platform template, Moses QA ≥95 attaches. Attach the QA image here or from Drive Library (9 shared folders only).',
-    `<label>Attach image/video ≤25MB <input id="cmp-file" type="file" accept="image/*,video/*"></label>
+    'Template preview is not an uploaded asset. Local file upload is disabled until authenticated Supabase Storage and access policies are configured. Use an HTTPS hosted media link; QA remains pending.',
+    `<label>Local file upload unavailable — Storage bucket is not configured <input id="cmp-file" type="file" accept="image/*,video/*" disabled></label>
      <label>or hosted media link <input id="cmp-link" type="url" placeholder="https://…"></label>
      <span id="cmp-media-note" aria-live="polite"></span>`);
   const pickerHTML=()=>`<div class="dest-picker" role="group" aria-label="Choose where this post goes">
@@ -3669,7 +3669,8 @@ function openComposer(){
         return; }
       const link=val('cmp-link'), file=$c('cmp-file')&&$c('cmp-file').files[0];
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
-      if(file&&file.size>25*1024*1024){ msg.textContent='Media over 25MB — compress or use hosted link.'; return; }
+      if(file){ msg.textContent='Local file upload is disabled until authenticated Supabase Storage is configured. Use an HTTPS hosted media link.'; return; }
+      if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       const intent=['Create post',selGroup,d.name,
         selGroup==='facebook'?('format '+f.format+' · first-comment CTA '+(f.pkg?f.pkg.ctaKind:'')
           +' · ref '+(f.pkg?f.pkg.emb:'')+(f.format==='thread'?' · thread '+f.threadCount+' comments, counts as 1':'')
@@ -3700,7 +3701,7 @@ function openComposer(){
         if(post&&(link||file)){ try{
             const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
               headers:{Prefer:'return=representation'},
-              body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link||('device-file:'+file.name),
+              body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link,
                 hook:f.title.split(/\s+/).slice(0,6).join(' ')})});
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+post.id,{method:'PATCH',
               headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:asset.id})});
