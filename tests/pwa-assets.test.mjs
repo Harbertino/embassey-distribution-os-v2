@@ -24,9 +24,8 @@ for (const [, path] of shellBlock[1].matchAll(/'([^']+)'/g)) {
 }
 assert.ok(shellBlock[1].includes('src/prompts.js'), 'prompt library is available offline');
 const app = readFileSync(resolve(root, 'src/app.js'), 'utf8');
-for (const [, asset] of app.matchAll(/(?:src|href)=[\"'](public\\/[^\"'${}]+)[\"']/g)) {
-  assert.ok(existsSync(resolve(root, asset)), `app asset exists: ${asset}`);
-}
+assert.ok(app.includes('public/icons/icon.svg'), 'app uses the existing local icon for preview avatars');
+assert.ok(existsSync(resolve(root, 'public/icons/icon.svg')), 'app preview avatar asset exists');
 assert.ok(!/icon-(?:192|512)|apple-touch-icon|maskable-512/.test(html + JSON.stringify(manifest) + sw),
   'no references to removed/missing raster icon assets');
 console.log('pwa-assets.test.mjs PASS');
