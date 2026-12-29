@@ -20,31 +20,56 @@ V2 is the stronger engineering source of truth, but it is not yet release-ready.
 - `docs/ROADMAP.md` marks daily crons and end-to-end proof incomplete.
 - Cloudflare account inspection found no Pages projects. The existing Worker `embassey-distribution-os` exists, but V2 is not evidenced as deployed. Do not overwrite that Worker.
 
+## Live Supabase verification — read-only, 29 Dec 2026
+
+Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`, PostgreSQL 17.12, eu-west-1. The live inventory returned 14 public tables; RLS is enabled on every listed table. Observed row counts include:
+
+- `pipeline_posts`: 248; `queue_posts`: 69; `media_assets`: 37.
+- `mailbox_envelopes`: 374; `drive_assets`: 1,264; `channels`: 23.
+- `inbox_threads`: 25; `connector_health`: 16; `cron_registry`: 15.
+- `prompt_library`: 100; `profiles`: 1; `governance_settings`: 3; `launch_gates`: 8; `audit_log`: 1.
+- Supabase migration-history API returned **zero recorded migrations**. This is a significant provenance/drift gap: live tables exist, but the project's applied migration history is not represented. Do not infer that the database is empty or rebuild it from the repo schemas.
+
+### Live policy and function findings
+
+- Public tables have RLS enabled.
+- Most tables grant authenticated users a permissive `SELECT USING (true)` policy. This means any authenticated account can read the rows exposed by those policies; the operator/owner predicate separately governs writes. Confirm that broad authenticated read access is intended, especially for `audit_log`, `mailbox_envelopes`, and operational metadata.
+- Write policies use `private.is_owner_or_operator()`. The function is `SECURITY DEFINER`, has a pinned search path, and its execute ACL is limited to `authenticated` and `postgres`; its role check reads `profiles.role`.
+- `bootstrap_owner_profile()` is `SECURITY DEFINER` and is executable by `service_role`/postgres only; it assigns owner only to two hard-coded email addresses. No change made.
+- Database triggers include `approval_gate` on `pipeline_posts` and `auto_send_lock` on `governance_settings`. These are important existing safeguards and were not changed.
+- Security advisor: leaked-password protection is disabled (WARN). Remediation: enable Supabase Auth leaked-password protection.
+- Performance advisor: four foreign keys lack covering indexes (`inbox_threads.channel_id`, `pipeline_posts.media_id`, `pipeline_posts.approved_by`, `queue_posts.channel_id`); two indexes were reported unused; 13 tables have overlapping permissive SELECT policies. These are tuning/least-privilege follow-ups, not permission to change production immediately.
+- Health advisor returned no lints.
+
+**Next DB gate:** review the intended read-access model with the owner, reconstruct migration provenance from repository SQL and live catalog state, and create a staging validation plan. No SQL writes were run.
+
+## CI verification — audit branch
+
+- GitHub Actions workflow `.github/workflows/validate.yml` is now present and has executed.
+- Initial runs failed because four existing regression tests hard-coded the previous service-worker cache version. Those test expectations were updated to `v30-pwa-assets`.
+- Latest full run for the final audit-branch commit **854b942fd51aa4af8b7c31380a35e8cc8129fb15** completed successfully: [GitHub Actions run 52623868871](https://github.com/Harbertino/embassey-distribution-os-v2/actions/runs/52623868871).
+- This proves syntax checks and the dependency-free Node test suite pass in GitHub Actions; it does not yet prove browser E2E, real auth, RLS denial cases or third-party connector flows.
+
 ## P0 — release blockers
 
-### 1. PWA asset integrity
-- `index.html` references `public/icons/icon-192.png` and `public/icons/apple-touch-icon.png`.
-- `manifest.webmanifest` references `icon-192.png`, `icon-512.png` and `maskable-512.png`.
-- The recursive repository tree currently contains only `public/icons/icon.svg`.
-- `sw.js` precaches the missing PNG paths with `cache.addAll(SHELL)`. A missing resource can reject the install event and prevent service-worker installation.
-- `sw.js` omits `src/prompts.js` although `index.html` loads it. Offline completeness is not established.
+### 1. PWA asset integrity — FIXED ON AUDIT BRANCH
+- The missing PNG references were replaced with the existing SVG icon.
+- The service worker now precaches `src/prompts.js` and the SVG icon; cache version is `v30-pwa-assets`.
+- Added `tests/pwa-assets.test.mjs` to check local references and precache assets.
+- Updated regression assertions to track the new cache version.
 
-**Required fix:** add valid icon assets or update all references; include all required shell scripts (including prompts.js) in the cache; add an asset-integrity test.
+### 2. Reproducible CI — IMPLEMENTED AND PASSING ON AUDIT BRANCH
+- Added `.github/workflows/validate.yml` with Node 22 syntax checks and all `tests/*.test.mjs` files.
+- Latest full run for commit `854b942fd51aa4af8b7c31380a35e8cc8129fb15` passed (run 52623868871).
+- Existing tests remain primarily static/pure-logic assertions; browser journeys, live RLS behaviour and connector delivery still need separate E2E coverage.
 
-### 2. No reproducible CI/test command
-- No `package.json`, lockfile, or `.github/workflows/` directory appears in the repository tree.
-- Tests document individual commands such as `node tests/gates.test.mjs`, but no CI workflow proves the full suite runs on every push/PR.
-- Existing tests are mainly static/pure-logic assertions; they do not prove browser journeys, live RLS behaviour or connector delivery.
-
-**Required fix:** add a dependency-free Node test runner and GitHub Actions workflow; run every test file and add syntax/asset checks. Add browser/E2E tests separately.
-
-### 3. Supabase production parity is unproven
-- README describes this repository as a parity scaffold/spec/schema, not the complete live system.
-- Multiple historical schema versions exist. Applying them sequentially or to production without a migration map is unsafe.
-- The app binds directly to Supabase REST and stores session material in browser localStorage. This is an XSS threat-model consideration, not proof of compromise.
-- RLS policies, helper functions and role assignments require live verification.
-
-**Required fix:** inventory production schema, migration history, RLS, roles and row counts first. Build a non-destructive migration plan and staging project. Never use service-role credentials in browser code or ChatGPT.
+### 3. Supabase provenance, RLS and auth — STILL OPEN
+- Live database is active and populated; RLS is enabled on all 14 public tables inspected.
+- Migration history returned zero records despite the live schema and data. Reconstructing provenance is mandatory before any migration.
+- Authenticated SELECT policies currently permit broad reads. Confirm least-privilege intent for all operational tables.
+- The app stores access/refresh session material in browser localStorage. This is an XSS threat-model concern, not evidence of compromise.
+- Security advisor reports leaked-password protection disabled. Enable after owner review.
+- Do not modify production policies, indexes, triggers or schema until staging and access-model review are complete.
 
 ## P1 — functional and architecture work
 
@@ -76,10 +101,10 @@ V2 is the stronger engineering source of truth, but it is not yet release-ready.
 
 ## Execution sequence
 
-1. Close P0 asset integrity and CI reproducibility on this branch.
-2. Run the full Node test suite and record exact results.
-3. Complete route-by-route functionality and auth/RLS review.
-4. Compare V2 schema with actual Supabase production schema without writing to production.
+1. PWA asset integrity and CI suite: closed on audit branch; latest Actions run passed.
+2. Complete route-by-route functionality and browser E2E review.
+3. Review broad authenticated read policies and enable leaked-password protection through a controlled owner-approved change.
+4. Reconstruct migration provenance and compare V2 SQL with live catalog; do not write to production.
 5. Stand up isolated staging and validate owner/operator login, injection, approval-only behaviour and rollback.
 6. Open a reviewed PR; deploy V2 separately only after evidence is complete.
 
