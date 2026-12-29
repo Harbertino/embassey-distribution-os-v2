@@ -116,3 +116,57 @@ Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`,
 6. Open a reviewed PR; deploy V2 separately only after evidence is complete.
 
 **Current status:** Audit baseline recorded. No production deployment, database mutation, publishing, scheduling or outbound messaging performed.
+
+
+## Phase 2 — functional code audit (29 December 2026)
+
+This is a source-level audit of the current `audit/phase-1-baseline` branch. It is not a browser E2E result and does not establish that every live connector works.
+
+### Verified implementation strengths
+
+- Navigation is hash-routed across the five primary doors and maintains in-memory back/forward stacks, scroll positions and focus handling.
+- Supabase access is centralized through `sbFetch`; it attaches the publishable key and the current user access token, and attempts refresh on 401.
+- Approval updates write the exact body snapshot and waiver state; the database trigger remains the final approval/scheduling gate.
+- Inbox reply controls are explicitly draft/copy/park only; UI text correctly states that no message is sent.
+- Drive UI filters restricted records out of the ready photo/video view and labels the index as the nine shared-folder scope.
+- Feed In and composer inserts use `status: "awaiting"`; neither path publishes directly.
+
+### P1 — media attachment is not a real file upload
+
+In the composer, selecting a local file creates a `media_assets` record whose `storage_path` is the literal string `device-file:<filename>`. No Supabase Storage upload is performed in this path. The post can then receive that media row's ID and the UI reports “Media attached, QA pending.” This is a metadata placeholder, not a durable, retrievable media asset. It will not survive as a usable attachment on another device and must not be treated as an uploaded image.
+
+**Required correction:** implement an authenticated Storage upload to a dedicated, access-controlled bucket, validate MIME type and size, persist the returned object path, then create the media row. Until that exists, disable local-file attachment or label it clearly as unsupported; do not create a fake media row. Verify signed/authorized retrieval and QA status before allowing approval.
+
+### P1 — source idempotency is not enforced by the UI insert paths
+
+The composer and Feed In POST bodies do not include `external_ref`. Feed In's duplicate check is a client-side read of up to 1,000 pipeline rows before insert; it is not an atomic uniqueness guarantee and can miss older records or race with another import. The documented API contract requires a stable `external_ref` on retries, but the inspected UI paths do not generate or persist one.
+
+**Required correction:** define a canonical source identity and enforce uniqueness at the database boundary (after checking existing production data and reconciling duplicates). Add stable references to all import paths and handle conflict responses idempotently. Do not add a unique constraint to production until the live data has been audited and a migration has been tested in staging.
+
+### P1 — approval batch is not one atomic database operation
+
+The review confirmation loops over selected posts and issues an individual PATCH for each row. This can produce partial success, and it is not the single batched transaction described in the parity specification. The UI does surface per-item failures, which is useful, but a multi-row approval can still be split across requests.
+
+**Required correction:** move batch approval into a server-side transactional RPC/Edge Function with owner/operator authorization, a hard cap of 25, exact-text snapshots, waiver validation and an auditable per-item result. Preserve the existing database trigger protections. Until then, describe this as sequential per-item approval, not atomic batch approval.
+
+### P2 — browser session material is stored in localStorage
+
+The app persists the Supabase session, including access and refresh tokens, in `localStorage`. This is an XSS exposure consideration. It is not evidence of compromise, but it raises the impact of any script injection or compromised dependency.
+
+**Required correction:** assess a same-origin backend/BFF or another supported session architecture using secure, HttpOnly, SameSite cookies. If localStorage remains temporarily, maintain strict CSP, eliminate unsafe HTML/script injection paths, audit dependencies and avoid third-party scripts.
+
+### P2 — large live reads are capped without visible completeness handling
+
+Several dashboard and More-screen reads use fixed limits (for example, pipeline 400/500, mailbox 1,000, Drive 2,000, scheduled 100). These are bounded reads, not proof of complete totals. Some UI labels can be interpreted as a full index or queue even when the client has only loaded the capped result set.
+
+**Required correction:** use server-side aggregate views for totals and cursor/range pagination for browse lists. Display “loaded” versus “total” where those differ. Test with more records than each current cap.
+
+### P2 — route hydration can race with navigation
+
+`render()` starts `hydrateLive(door)` asynchronously without an abort or render-generation guard. If a user navigates quickly while a prior request is pending, an older hydration can still update shared DOM targets or render content after the user has moved to another door.
+
+**Required correction:** introduce an AbortController/render token per navigation, cancel stale requests where possible, and check the active door/render token before DOM writes. Add a deterministic test for slow response followed by rapid navigation.
+
+### Phase 2 disposition
+
+Do not merge or deploy on the basis of static CI alone. The next implementation slice should address media upload truthfulness and idempotency first, then transactional batch approval and stale-render protection. Authentication/session hardening and pagination follow. Browser-based tests are required before any release claim.
