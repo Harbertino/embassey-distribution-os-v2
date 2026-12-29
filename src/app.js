@@ -3696,7 +3696,8 @@ function openComposer(){
         const [post]=await sbFetch('/rest/v1/pipeline_posts',{method:'POST',
           headers:{Prefer:'return=representation'},
           body:JSON.stringify({channel_id:channel,title:f.title,body:f.body,format:f.format,
-            originator:intent,status:'awaiting'})});
+            originator:intent,status:'awaiting',
+            external_ref:await stableExternalRef(channel,f.title,f.body)})});
         let mediaNote='';
         if(post&&(link||file)){ try{
             const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
@@ -3741,11 +3742,21 @@ function feedKey(title,body){
     :String(body||'').replace(/---COMMENT---/g,'\n');
   return (String(title||'')+'|'+core).toLowerCase().replace(/\s+/g,' ').trim();
 }
+async function stableExternalRef(channel,title,body){
+  if(!globalThis.crypto?.subtle) throw new Error('Secure browser cryptography unavailable — import stopped safely.');
+  const canonical=[String(channel||'').trim().toLowerCase(),
+    String(title||'').trim().toLowerCase().replace(/\\s+/g,' '),
+    String(body||'').trim().replace(/\\r\\n/g,'\\n').replace(/[ \\t]+/g,' ').replace(/\\n{3,}/g,'\\n\\n')
+  ].join('\\u001f');
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
+  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  return 'edos-v2:'+hex;
+}
 async function feedClassify(items){
   const ch=(($('#feed-ch')||{}).value||'').trim();
   const fmtSel=(($('#feed-format')||{}).value||'auto');
   const dest=destinationOf(ch);
-  const seen=new Set(), tagged=items.map((x,i)=>{
+  const seen=new Set(), tagged=await Promise.all(items.map(async(x,i)=>{
     const k=feedKey(x.title,x.body);
     const dupInPaste=seen.has(k); seen.add(k);
     let pkgBody=x.body, formatTag='post';
@@ -3769,7 +3780,8 @@ async function feedClassify(items){
         pkgBody=x.body+'\n\n'+mediaSectionText({platform:platformOf(ch),format:formatTag,
           destId:dest?dest.id:ch,destName:dest?dest.name:destinationName(ch),
           title:x.title,main:x.body}); }
-    return {...x,key:k,dupInPaste,pkgBody,formatTag}; });
+    const external_ref=await stableExternalRef(ch,x.title,pkgBody);
+    return {...x,key:k,dupInPaste,pkgBody,formatTag,external_ref}; }));
   let heldUnknown=!sbToken();
   if(sbToken()&&!feedExisting){
     const rows=await sbFetch('/rest/v1/pipeline_posts?select=title,body&limit=1000');
@@ -3815,7 +3827,8 @@ async function renderFeedPreview(){
     btn.onclick=async()=>{ btn.disabled=true;
       try{ await sbFetch('/rest/v1/pipeline_posts',{method:'POST',headers:{Prefer:'return=minimal'},
           body:JSON.stringify(fresh.map(x=>({channel_id:ch,title:x.title,body:x.pkgBody,
-            format:x.formatTag,originator:src+' · format '+x.formatTag,status:'awaiting'})))});
+            format:x.formatTag,originator:src+' · format '+x.formatTag,status:'awaiting',
+            external_ref:x.external_ref})))});
         feedExisting=null;
         out.innerHTML='<p class="pill ok">Imported awaiting exact approval — nothing scheduled or posted. Review in Approvals.</p>';
         toast(fresh.length+' imported awaiting approval');
