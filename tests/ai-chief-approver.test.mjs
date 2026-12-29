@@ -5,6 +5,10 @@ const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+// The browser application reads the compliance module from window; expose the
+// same global in Node's dependency-free test harness.
+globalThis.window = globalThis;
+new Function(readFileSync(new URL('../src/platform-compliance.js', import.meta.url), 'utf8'))();
 const pure = app.split('/*PURE24*/')[1].split('/*/PURE24*/')[0];
 const { chiefAssess, chiefShadowStats, chiefShadowEntry, CHIEF_LANES, chiefVisualAssess, chiefCreativeAssess, chiefRelevanceAssess } =
   new Function(pure + '; return {chiefAssess,chiefShadowStats,chiefShadowEntry,CHIEF_LANES,chiefVisualAssess,chiefCreativeAssess,chiefRelevanceAssess};')();
