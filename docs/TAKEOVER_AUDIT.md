@@ -309,3 +309,23 @@ Added `src/creative-registry.js` as a canonical platform/format contract registr
 The existing media-spec builder now consumes the registry instead of independently guessing the aspect ratio. Unsupported combinations are explicitly marked unsupported rather than silently receiving a generic contract. Added regression tests for carousel/thread separation, vertical vs landscape formats, Google photos, website articles and unknown-format rejection.
 
 **Scope boundary:** this is a canonical contract layer and integration into media specification. It does not yet prove that every editor/preview UI has a complete bespoke interactive implementation, nor does it create actual image/video files. Browser E2E must verify each editor/preview path and visual asset production before launch approval.
+
+
+### Interactive Media Drop Zone — product and engineering contract (30 Dec 2026)
+
+The Creative Intelligence Studio must support two equally clear workflows:
+
+- **AUTO MODE:** the generation pipeline proposes an eligible visual and prepares a destination-specific preview.
+- **MANUAL CREATIVE MODE:** an authorised user can drag a local image/video into the preview, use a file picker, or select an approved asset from the media library. The user can replace the proposed visual without regenerating the post copy.
+
+The preview is the editing surface, not a decorative read-only mock. It must provide immediate feedback for the selected destination and format. Image controls include crop, reposition, zoom, fit/fill where safe, rotation where appropriate, and destination aspect presets. Carousel media is managed per slide with ordering and slide-level previews. Video formats show a vertical or landscape player frame, duration and thumbnail/cover controls. Unsupported media/format combinations fail closed with a useful explanation.
+
+**Upload and trust boundary:** local files must not be represented as attached media until a real authenticated upload has completed and the server has returned a durable asset identity. Before enabling upload, establish a private Storage bucket, least-privilege authenticated RLS policies, owner/operator access rules, MIME and byte-size limits, file-signature validation, safe object naming, upload cancellation/retry, orphan cleanup, and a metadata record linked to the authenticated owner. Do not expose service-role credentials in the browser. Hosted HTTPS URLs remain a separate source type and must be validated independently.
+
+**Approval integrity:** persist a media asset version/hash and a canonical content snapshot/hash with the approval record. The approved state binds to the exact destination, format, content and media version. Any change to text, destination, format, media bytes, crop/transform or carousel ordering invalidates prior approval and returns the item to review. A pending or failed upload cannot be approved as attached media. Text-only waiver remains a separate explicit path.
+
+**Visual QA:** run file and metadata validation first, then actual visual inspection against relevance, brand fidelity, composition, legibility, platform dimensions, rights/provenance and safety criteria. Declared metadata or a generated placeholder is not proof of visual quality. Record assessor, checklist version, evidence, defects and score. Correctable defects may enter the bounded correction workflow; claims, rights uncertainty, sensitive content and reputational risk require human review.
+
+**UX acceptance criteria:** keyboard-accessible upload alternative; clear drop target and focus states; progress percentage and per-file status; graceful retry; duplicate/unsupported/oversize feedback; no layout jump; responsive mobile file-picker fallback; accessible preview controls; undo/revert to AI suggestion; and no loss of post text when media is replaced. Users must be able to complete a normal replace-and-review path without leaving the preview.
+
+**Current release status:** NOT IMPLEMENTED end-to-end. The existing local-file inputs remain disabled because live Supabase Storage has no configured application bucket or application policies. This document is a product/engineering contract, not evidence that upload, editing, visual inspection or approval-hash binding is already available. Do not enable the controls until the storage and approval-integrity prerequisites are implemented and tested in staging.
