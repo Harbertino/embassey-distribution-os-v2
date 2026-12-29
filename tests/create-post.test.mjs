@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+globalThis.window = globalThis;
+new Function(readFileSync(new URL('../src/creative-registry.js', import.meta.url), 'utf8'))();
 
 // Evaluate the PURE17 block exactly as shipped in app.js.
 const pure = app.split('/*PURE17*/')[1].split('/*/PURE17*/')[0]
