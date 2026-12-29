@@ -6,6 +6,10 @@
     facebook: ['facebook.com', 'meta.com'],
     google: ['google.com'],
     youtube: ['youtube.com', 'google.com'],
+    tiktok: ['tiktok.com'],
+    x: ['x.com'],
+    telegram: ['telegram.org'],
+    whatsapp: ['whatsapp.com'],
     website: []
   });
   const sha256 = async value => {
@@ -45,8 +49,11 @@
     }
     if (evidence.platform !== platform || evidence.destinationId !== destinationId || evidence.format !== format)
       reasons.push('Policy evidence does not match this exact platform, destination and format.');
-    if (!evidence.sourceUrl || !hostAllowed(evidence.sourceUrl, platform))
-      reasons.push('Policy source is missing or is not on an allowlisted official provider domain.');
+    const sourceAllowed = platform === 'website'
+      ? (() => { try { const s = new URL(evidence.sourceUrl || ''); const d = new URL(evidence.destinationUrl || ''); return s.protocol === 'https:' && d.protocol === 'https:' && s.hostname === d.hostname; } catch { return false; } })()
+      : hostAllowed(evidence.sourceUrl, platform);
+    if (!sourceAllowed)
+      reasons.push('Policy source is missing or is not on an allowlisted official provider domain / exact website host.');
     const verifiedAt = Date.parse(evidence.verifiedAt || '');
     if (!Number.isFinite(verifiedAt) || verifiedAt > now || now - verifiedAt > MAX_AGE_MS)
       reasons.push('Authoritative policy evidence is missing, future-dated or older than the seven-day freshness window.');
