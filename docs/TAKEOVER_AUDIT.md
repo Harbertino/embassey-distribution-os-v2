@@ -284,3 +284,19 @@ The target is complete compliance with every applicable verified requirement. Ho
 ### Implementation status
 
 This is an owner-mandated acceptance criterion, not a claim that the current application already performs live policy retrieval or complete automated compliance validation. Implementation requires a versioned platform/page policy registry, format-aware rules, evidence-backed validators, freshness monitoring, per-item correction/manual-review routing, regression tests and browser E2E proof. Do not mark this gate complete until those capabilities are implemented and tested against authoritative current sources for every supported destination and format.
+
+
+## Launch sprint — destination compliance gate (29 Dec 2026)
+
+A first enforceable compliance slice has been added to the V2 audit branch.
+
+- Added `src/platform-compliance.js`, an evidence-backed, fail-closed compliance evaluator.
+- A PASS requires exact platform, destination ID and format match; HTTPS source on the platform's allowlisted official provider domain; a policy version/effective-date identifier; verification within the seven-day freshness window; exact content and visual hash binding; and evidence for every mandatory checklist item.
+- Missing, stale, mismatched or non-official evidence returns `manual_review`; a compliance score cannot override a failed mandatory check.
+- Integrated the gate into `chiefAssess` as a mandatory checklist item. Existing approval routing treats policy uncertainty as owner/manual review, not an AI correction that can simply mark itself compliant.
+- Loaded the module before the application and added it to the service-worker shell cache.
+- Added regression tests for valid evidence, missing evidence, destination mismatch, non-official source, stale evidence, visual mismatch and failed mandatory checks.
+
+**Important limitation:** this is the enforcement framework, not yet live policy retrieval. No official policy source is automatically fetched or verified by the app today, and no real platform page policy evidence is currently injected. Consequently, content without a valid evidence snapshot remains blocked from owner-approval readiness. This is deliberate fail-closed behaviour. The next slice must implement and test authoritative policy-source ingestion and exact format/page mapping for each supported destination. A successful static unit test is not proof of platform approval or legal compliance.
+
+**Release clock:** launch target remains 1 January 2027. The date is a target, not a basis to waive staging, security, browser E2E, platform policy or owner-approval gates.
