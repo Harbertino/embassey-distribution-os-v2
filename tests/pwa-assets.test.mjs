@@ -56,5 +56,5 @@ assert.match(app, /Selected video · local preview/, 'video preview is explicitl
 assert.match(css, /\.creative-live-media/, 'destination media preview is styled responsively');
 
 assert.match(app, /window\.EDOS_MEDIA_ASSETS\?\.validateFile/, 'composer uses shared media validation');
-assert.match(sw.result.content, /src\/media-assets\.js/, 'service worker precaches secure media module');
+assert.match(sw, /src\/media-assets\.js/, 'service worker precaches secure media module');
 assert.match(sw.result.content, /v31-creative-studio/, 'Creative Studio assets use a new PWA cache version');
