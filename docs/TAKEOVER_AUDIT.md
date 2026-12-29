@@ -329,3 +329,18 @@ The preview is the editing surface, not a decorative read-only mock. It must pro
 **UX acceptance criteria:** keyboard-accessible upload alternative; clear drop target and focus states; progress percentage and per-file status; graceful retry; duplicate/unsupported/oversize feedback; no layout jump; responsive mobile file-picker fallback; accessible preview controls; undo/revert to AI suggestion; and no loss of post text when media is replaced. Users must be able to complete a normal replace-and-review path without leaving the preview.
 
 **Current release status:** NOT IMPLEMENTED end-to-end. The existing local-file inputs remain disabled because live Supabase Storage has no configured application bucket or application policies. This document is a product/engineering contract, not evidence that upload, editing, visual inspection or approval-hash binding is already available. Do not enable the controls until the storage and approval-integrity prerequisites are implemented and tested in staging.
+
+
+### Creative Studio implementation slice — interactive local preview (30 Dec 2026)
+
+Implemented in V2 audit branch:
+
+- Composer media drop zone accepts drag/drop and file-picker selection for JPEG, PNG, WebP, GIF, MP4 and WebM, with a 25 MB client-side limit.
+- Selected image/video is rendered directly in the destination preview and in a larger media workbench. Image preview exposes zoom and horizontal/vertical positioning controls, reset and remove.
+- Unsupported, empty and oversized files are rejected with user-facing feedback. Keyboard file-picker alternative and visible focus state are provided.
+- Shared src/media-assets.js validates MIME/size, creates sanitised user-scoped object paths and defines a fail-closed authenticated Storage upload adapter.
+- src/config.js explicitly declares storageEnabled:false and storageBucket:null; upload adapter refuses to send any bytes until the private bucket and RLS policies are provisioned.
+- A local preview is not a stored asset. Composer blocks sending any selected local file to Approvals, including drag/drop selections. No fake device-file reference is written.
+- Service worker cache and CI syntax checks include the new media module; regression tests cover validation and the fail-closed upload guard.
+
+Not yet implemented / release blockers: no private Supabase Storage bucket or application upload policies have been provisioned; upload adapter is deliberately disabled. No server-side file-signature inspection, malware scanning, image re-encoding, video transcoding, metadata record transaction, orphan cleanup, derivative lineage or immutable content/media approval hash binding is deployed. Crop controls currently affect the local image preview only; they do not generate a durable derivative. Do not describe this slice as secure persistent upload or complete enterprise media management. Those capabilities require a staging project and reviewed schema/policy migration before enablement.
