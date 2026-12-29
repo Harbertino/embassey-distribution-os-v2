@@ -3409,7 +3409,7 @@ function openComposer(){
   const templateHTML=()=>{
     const g=CREATE_GROUPS.find(x=>x.id===selGroup), d=g.destinations.find(x=>x.id===selId);
     if(selGroup==='facebook') return `<p class="dest-step"><strong>2 · Facebook post</strong> <small>${esc(d.name)} · media 4:5 portrait / 1.91:1 link / 1:1 / 9:16 reel</small></p>
-    <label>Format tag (weekly mix rotation) <select id="cmp-format">${FORMAT_TAGS.map(f=>`<option value="${f.id}" ${(draft.format||'post')===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></label>
+    <label>Format tag (weekly mix rotation) <select id="cmp-format">${FORMAT_TAGS.filter(f=>['thread','long-authority','single-image-hook','carousel','reel-20s','question','post'].includes(f.id)).map(f=>`<option value="${f.id}" ${(draft.format||'post')===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></label>
     <label class="sr" for="cmp-text">Main post text</label>
     <textarea id="cmp-text" rows="7" placeholder="AI CHIEF PRIEST, what's the value today? Main hook post — approval covers the whole package below as ONE item.">${esc(draft.text||'')}</textarea>
     ${counter('cmp-count')}
@@ -3739,6 +3739,13 @@ function openComposer(){
     }).catch(()=>{});
     $c('cmp-send').onclick=async()=>{
       const msg=$c('cmp-msg'), f=fields(), d=dest(), channel=channelId();
+      const contractPlatform=selGroup==='website'?'website':selGroup;
+      const contractFormat=selGroup==='google'?'post':selGroup==='website'?'article':f.format||'post';
+      const creativeContract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(contractPlatform,contractFormat);
+      if(!creativeContract?.supported){
+        msg.innerHTML='<span class="pill bad">Unsupported creative format — blocked</span> '+esc(creativeContract?.reason||'The platform/format registry is unavailable. No generic editor fallback is permitted.');
+        return;
+      }
       if(f.countKind){ const s=charStatus(f.countKind,f.countLen);
         if(s.over){ msg.innerHTML='<span class="pill bad">Over limit — blocked</span> '+esc(s.msg); return; } }
       if(selGroup==='youtube'){ if(!val('cmp-yt-title')){ msg.textContent='Write the video title first (≤100 characters).'; return; }
