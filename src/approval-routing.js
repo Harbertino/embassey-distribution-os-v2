@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const MAX_AUTOMATED_CORRECTIONS = 3;
-  const OWNER_GATED = new Set(['claims', 'money', 'mentor', 'personal', 'reputation', 'legal', 'sensitive']);
+  const OWNER_GATED = new Set(['claims', 'money', 'mentor', 'personal', 'reputation', 'legal', 'sensitive', 'policy']);
 
   function normaliseReasons(value) {
     const values = Array.isArray(value) ? value : [value];
