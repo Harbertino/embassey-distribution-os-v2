@@ -49,3 +49,8 @@ assert.match(app, /cmp-media-remove/, 'composer allows removing a selected local
 assert.match(app, /Secure authenticated upload is not configured/, 'local preview cannot be mistaken for durable uploaded media');
 assert.match(css, /\.media-drop\.is-dragover/, 'drop zone has an accessible visual drag state');
 assert.match(css, /\.media-live-preview/, 'live media preview has dedicated responsive styling');
+
+assert.match(app, /creative-live-slot/, 'selected media is inserted into the destination preview');
+assert.match(app, /Selected image · destination preview/, 'image preview is explicitly identified');
+assert.match(app, /Selected video · local preview/, 'video preview is explicitly identified');
+assert.match(css, /\.creative-live-media/, 'destination media preview is styled responsively');
