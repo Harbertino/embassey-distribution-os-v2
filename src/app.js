@@ -2755,17 +2755,17 @@ function mediaDesigner(format){
     :format==='single-image-hook'?'Theo (image hook)':'Cleo (poster/thread creative)';
 }
 function mediaSpecFor(platform,format,destId){
-  const aspect=platform==='youtube'?(format==='youtube-shorts'?'9:16 YouTube Shorts cover':'16:9 YouTube thumbnail')
-    :platform==='tiktok'?'9:16 TikTok cover':platform==='x'?'16:9 X image'
-    :platform==='telegram'?'16:9 Telegram channel image':platform==='whatsapp'?'4:5 WhatsApp Channel poster'
-    :platform==='google'?'4:3 Google photo':platform==='website'?'16:9 website hero'
-    :format==='reel-20s'?'9:16 reel cover':format==='carousel'?'4:5 carousel slides (one hook per slide)'
-    :'4:5 Facebook poster';
+  const contract=window.EDOS_CREATIVE_REGISTRY?.resolve(platform,format||'post');
+  const fallback=platform==='facebook'?'4:5':platform==='google'?'4:3':platform==='youtube'?'16:9':'4:5';
+  const aspect=contract?.supported?contract.aspect:fallback;
   const colour=DIVISION_COLOURS[destId]||['Embassey navy/gold','#0b1226'];
-  return {aspect,format:format||'post',division_colour:colour[0]+' '+colour[1],
+  return {aspect,format:format||'post',
+    editor:contract?.editor||'unsupported-format',preview:contract?.preview||'unsupported-format',
+    format_supported:!!contract?.supported,format_checks:contract?.checks||[],
+    division_colour:colour[0]+' '+colour[1],
     creative_director:'Agent IDAN / Cleo lead',graphic_designer:mediaDesigner(format),
     image_prompt:'stored with the package; produced together by creative director + graphic designer',
-    hook:'\u22646 words',portrait:'real Harbert portrait, clean-shaven likeness, never a beard',
+    hook:'\\u22646 words',portrait:'real Harbert portrait, clean-shaven likeness, never a beard',
     footer_tag:'REQUIRED on every design: footer AI CHIEF cropped-headshot tag (footer right, neon ring) — missing hard-parks before Approvals',
     visual:'visual storytelling: topic-connected emotional scene representing topic, context, objective and value; original per post, never reused; generic/mismatched hard-parks',
     neon_colours:'neon Embassey colours — division neon on Embassey navy with petal accents (orange/blue/purple/green/gold), never dull/off-brand',
@@ -2773,7 +2773,7 @@ function mediaSpecFor(platform,format,destId){
     emblem:'official emblem badge-seated on an intentional badge/background — never bare, never raw source in a circular crop',
     alt_text:'required',ai_label:'default ON for AI media',
     route:'zero-budget: deterministic template render and/or free image generation where available; honestly labelled template-rendered vs AI-generated, never fake',
-    qa:'Moses QA \u226595 attaches; below 95 parks with reason',
+    qa:'Moses QA \\u226595 attaches; below 95 parks with reason',
     gate:'no approval-ready without QA-passed image except Harbert explicit words-only waiver',
     ships:'image generated alongside the post into Approvals/schedule for exact-visual approval'};
 }
