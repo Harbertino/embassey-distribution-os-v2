@@ -1,0 +1,28 @@
+// PWA shell integrity: every declared local asset must exist and be precached.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(resolve(root, 'index.html'), 'utf8');
+const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.webmanifest'), 'utf8'));
+const sw = readFileSync(resolve(root, 'sw.js'), 'utf8');
+const local = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
+  .filter(p => !/^(?:https?:|#|data:)/i.test(p) && !p.startsWith('mailto:'));
+for (const path of local) assert.ok(existsSync(resolve(root, path)), `index asset exists: ${path}`);
+for (const icon of manifest.icons || []) assert.ok(existsSync(resolve(root, icon.src)), `manifest icon exists: ${icon.src}`);
+for (const shortcut of manifest.shortcuts || []) {
+  assert.ok(shortcut.url.startsWith('./#/'), `shortcut route is local: ${shortcut.url}`);
+  for (const icon of shortcut.icons || []) assert.ok(existsSync(resolve(root, icon.src)), `shortcut icon exists: ${icon.src}`);
+}
+const shellBlock = sw.match(/const SHELL = \[([\s\S]*?)\];/);
+assert.ok(shellBlock, 'service worker declares shell assets');
+for (const [, path] of shellBlock[1].matchAll(/'([^']+)'/g)) {
+  const clean = path.replace(/^\.\//, '');
+  assert.ok(existsSync(resolve(root, clean)), `precache asset exists: ${path}`);
+}
+assert.ok(shellBlock[1].includes('src/prompts.js'), 'prompt library is available offline');
+assert.ok(!/icon-(?:192|512)|apple-touch-icon|maskable-512/.test(html + JSON.stringify(manifest) + sw),
+  'no references to removed/missing raster icon assets');
+console.log('pwa-assets.test.mjs PASS');
