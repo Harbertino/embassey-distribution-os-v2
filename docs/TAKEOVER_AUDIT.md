@@ -22,7 +22,7 @@ V2 is the stronger engineering source of truth, but it is not yet release-ready.
 
 ## Live Supabase verification — read-only, 29 Dec 2026
 
-Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`, PostgreSQL 17.12, eu-west-1. The live inventory returned 14 public tables; RLS is enabled on every listed table. Observed row counts include:
+Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`, PostgreSQL 17.12, eu-west-1. The live inventory returned 15 public tables; RLS is enabled on every listed table. Observed row counts include:
 
 - `pipeline_posts`: 248; `queue_posts`: 69; `media_assets`: 37.
 - `mailbox_envelopes`: 374; `drive_assets`: 1,264; `channels`: 23.
@@ -47,7 +47,7 @@ Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`,
 
 - GitHub Actions workflow `.github/workflows/validate.yml` is now present and has executed.
 - Initial runs failed because four existing regression tests hard-coded the previous service-worker cache version. Those test expectations were updated to `v30-pwa-assets`.
-- Latest full run for the final audit-branch commit **854b942fd51aa4af8b7c31380a35e8cc8129fb15** completed successfully: [GitHub Actions run 52623868871](https://github.com/Harbertino/embassey-distribution-os-v2/actions/runs/52623868871).
+- Latest full run for the current audit-branch head **ae8b6040af225009c0c4aed4f7a8b278f9330403** completed successfully: [GitHub Actions run 52624010471](https://github.com/Harbertino/embassey-distribution-os-v2/actions/runs/52624010471).
 - This proves syntax checks and the dependency-free Node test suite pass in GitHub Actions; it does not yet prove browser E2E, real auth, RLS denial cases or third-party connector flows.
 
 ## Repository exposure review
@@ -67,11 +67,11 @@ Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`,
 
 ### 2. Reproducible CI — IMPLEMENTED AND PASSING ON AUDIT BRANCH
 - Added `.github/workflows/validate.yml` with Node 22 syntax checks and all `tests/*.test.mjs` files.
-- Latest full run for commit `854b942fd51aa4af8b7c31380a35e8cc8129fb15` passed (run 52623868871).
+- Latest full run for current commit `ae8b6040af225009c0c4aed4f7a8b278f9330403` passed (run 52624010471).
 - Existing tests remain primarily static/pure-logic assertions; browser journeys, live RLS behaviour and connector delivery still need separate E2E coverage.
 
 ### 3. Supabase provenance, RLS and auth — STILL OPEN
-- Live database is active and populated; RLS is enabled on all 14 public tables inspected.
+- Live database is active and populated; RLS is enabled on all 15 public tables inspected.
 - Migration history returned zero records despite the live schema and data. Reconstructing provenance is mandatory before any migration.
 - Authenticated SELECT policies currently permit broad reads. Confirm least-privilege intent for all operational tables.
 - The app stores access/refresh session material in browser localStorage. This is an XSS threat-model concern, not evidence of compromise.
@@ -108,7 +108,7 @@ Project `hpyxxiwhcxjtbgojsiqt` (`embassey-distribution-os`) is `ACTIVE_HEALTHY`,
 
 ## Execution sequence
 
-1. PWA asset integrity and CI suite: closed on audit branch; latest Actions run passed.
+1. PWA asset integrity and CI suite: closed on audit branch; latest Actions run 52624010471 passed.
 2. Complete route-by-route functionality and browser E2E review.
 3. Review broad authenticated read policies and enable leaked-password protection through a controlled owner-approved change.
 4. Reconstruct migration provenance and compare V2 SQL with live catalog; do not write to production.
