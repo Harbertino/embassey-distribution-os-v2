@@ -1691,10 +1691,13 @@ function openReview(){
       const confirmBtn=sh.querySelector('#review-confirm');
       const syncConfirm=()=>{
         const missing=needsWaiver.filter(p=>!state.waivers.has(p.id));
-        confirmBtn.disabled=missing.length>0||parkedRows.length>0;
+        const ready=rows.filter(p=>window.EDOS_APPROVAL_ROUTING.routeAssessment(
+          chiefAssess({...p,media_waiver:!!p.media_waiver||state.waivers.has(p.id)},
+            {peers:approvalRows,validation:validateGenerated(p)}),Number(p.correction_attempts||0)).outcome==='owner_approval_ready');
+        confirmBtn.disabled=missing.length>0||ready.length===0;
         confirmBtn.querySelector('span').textContent=missing.length
           ? `Tick words-only approval (${missing.length} post(s) need it)`
-          : `Approve ${rows.length} exact text(s)`;
+          : ready.length===0?'No posts ready — see correction/manual review':`Approve ${ready.length} safe exact text(s)`;
       };
       const all=sh.querySelector('#review-waiver-all');
       if(all) all.onchange=()=>{ needsWaiver.forEach(p=>all.checked?state.waivers.add(p.id):state.waivers.delete(p.id));
@@ -1727,21 +1730,32 @@ function openReview(){
       });
       confirmBtn.onclick=async()=>{
         const msg=sh.querySelector('#review-msg');
-        confirmBtn.disabled=true; msg.textContent='Approving…';
+        const readyRows=rows.filter(p=>window.EDOS_APPROVAL_ROUTING.routeAssessment(
+          chiefAssess({...p,media_waiver:!!p.media_waiver||state.waivers.has(p.id)},
+            {peers:approvalRows,validation:validateGenerated(p)}),Number(p.correction_attempts||0)).outcome==='owner_approval_ready');
+        const heldRows=rows.filter(p=>!readyRows.some(x=>x.id===p.id));
+        if(!readyRows.length){msg.textContent='No selected post passed the assessment. Items remain awaiting; review correction/manual-review guidance.';syncConfirm();return;}
+        confirmBtn.disabled=true; msg.textContent='Approving eligible items independently…';
         const done=[], failed=[];
-        for(const p of rows){ try{
+        for(const p of readyRows){ try{
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,{method:'PATCH',
               headers:{Prefer:'return=minimal'},
               body:JSON.stringify({status:'approved',approved_exact_text:p.body,
                 media_waiver:!!p.media_waiver||state.waivers.has(p.id)})});
             done.push(p);
           }catch(e){ failed.push(p.title+': '+friendly(e)); } }
-        if(failed.length){ msg.innerHTML=`<span class="pill bad">${done.length} approved, ${failed.length} failed</span><br>${failed.map(esc).join('<br>')}`;
-          confirmBtn.disabled=false; confirmBtn.querySelector('span').textContent='Retry failed'; }
         if(done.length) chiefShadowRecord(done,'approved');
-        if(!failed.length){ closeSheet(); state.selected.clear();
+        if(failed.length||heldRows.length){
+          const held=heldRows.map(p=>{const a=chiefAssess({...p,media_waiver:!!p.media_waiver||state.waivers.has(p.id)},{peers:approvalRows,validation:validateGenerated(p)});
+            const r=window.EDOS_APPROVAL_ROUTING.routeAssessment(a,Number(p.correction_attempts||0));
+            return esc(p.title)+': '+esc(r.outcome.replaceAll('_',' '))+' — '+esc(r.instruction)+' '+esc(r.reasons.join('; '));});
+          msg.innerHTML=`<span class="pill ${failed.length?'bad':'ok'}">${done.length} approved; ${heldRows.length} held; ${failed.length} errors</span><br>${held.concat(failed.map(esc)).join('<br>')}`;
+          confirmBtn.disabled=false;syncConfirm();
+          if(done.length) showUndo(done);
+          toast('Independent batch: '+done.length+' approved, '+heldRows.length+' held for correction/manual review');
+        } else if(done.length){closeSheet();state.selected.clear();
           toast(done.length+' approved ✓ in '+journeyRecord('approve')+' tap(s) — posts nothing yet');
-          showUndo(done); render('approvals',{fromHistory:true,replace:true}); }
+          showUndo(done);render('approvals',{fromHistory:true,replace:true});}
       };
     });
 }
