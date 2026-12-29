@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(resolve(root, 'index.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.webmanifest'), 'utf8'));
 const sw = readFileSync(resolve(root, 'sw.js'), 'utf8');
+const css = readFileSync(resolve(root, 'src/styles.css'), 'utf8');
 const local = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
   .filter(p => !/^(?:https?:|#|data:)/i.test(p) && !p.startsWith('mailto:'));
 for (const path of local) assert.ok(existsSync(resolve(root, path)), `index asset exists: ${path}`);
