@@ -171,3 +171,10 @@ assert.ok(!app.includes('AI CHIEF PRIEST tag where fitting'),'footer tag never o
 console.log('footer headshot tag gate PASS');
 
 console.log('ai-chief-approver PASS');
+
+// Per-item approval routing is loaded before app and safe-only approval is enforced.
+const routingSource = readFileSync(new URL('../src/approval-routing.js', import.meta.url), 'utf8');
+assert.ok(idx.includes('src/approval-routing.js'));
+assert.ok(app.includes('readyRows=rows.filter'));
+assert.ok(app.includes('Independent batch:'));
+assert.ok(routingSource.includes('MAX_AUTOMATED_CORRECTIONS'));
