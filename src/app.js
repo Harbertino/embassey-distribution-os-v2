@@ -3678,9 +3678,8 @@ function openComposer(){
       function chooseLocalMedia(file){
         const note=$c('cmp-media-note');
         if(!file) return;
-        const allowed=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
-        if(!allowed.includes(file.type)){ if(note) note.textContent='Unsupported file type. Choose JPEG, PNG, WebP, GIF, MP4 or WebM.'; return; }
-        if(file.size>25*1024*1024){ if(note) note.textContent='File exceeds 25 MB. Compress it or use an approved hosted asset.'; return; }
+        const validation=window.EDOS_MEDIA_ASSETS?.validateFile(file);
+        if(!validation?.ok){ if(note) note.textContent=validation?.reason||'Media validation is unavailable.'; return; }
         if(mediaObjectUrl) URL.revokeObjectURL(mediaObjectUrl);
         selectedMedia=file; mediaObjectUrl=URL.createObjectURL(file); mediaCrop={zoom:100,x:50,y:50};
         if(note) note.textContent='Local preview ready. Secure upload is not configured; this file cannot be submitted to Approvals.';
