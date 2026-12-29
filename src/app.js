@@ -3375,11 +3375,22 @@ function openComposer(){
   const toggle=(id,label,on)=>`<label class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}>
     <span aria-hidden="true"></span>${label}</label>`;
   const counter=id=>`<p class="char-count" id="${id}" aria-live="polite"></p>`;
-  const mediaRow=label=>row('creative',label,'Ready',
-    'Template preview is not an uploaded asset. Local file upload is disabled until authenticated Supabase Storage and access policies are configured. Use an HTTPS hosted media link; QA remains pending.',
-    `<label>Local file upload unavailable — Storage bucket is not configured <input id="cmp-file" type="file" accept="image/*,video/*" disabled></label>
-     <label>or hosted media link <input id="cmp-link" type="url" placeholder="https://…"></label>
-     <span id="cmp-media-note" aria-live="polite"></span>`);
+  const mediaRow=label=>row('creative',label,'Preview + secure upload gated',
+    'Drop an image/video here or choose a file to test the live local preview. Local preview is not a stored asset and cannot be sent to Approvals until authenticated Storage is enabled.',
+    `<div class="media-drop" id="cmp-drop" role="group" aria-label="Media drop zone">
+       <label class="media-pick">Choose image or video <input id="cmp-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label>
+       <span class="media-drop-hint">or drag a file onto this area · image/video · max 25 MB</span>
+       <div id="cmp-media-workbench" class="media-workbench" aria-live="polite"><span class="media-empty">No media selected. The destination preview uses its template placeholder.</span></div>
+       <div class="media-controls" id="cmp-media-controls" hidden>
+         <label>Zoom <input id="cmp-media-zoom" type="range" min="100" max="200" value="100"></label>
+         <label>Horizontal <input id="cmp-media-x" type="range" min="0" max="100" value="50"></label>
+         <label>Vertical <input id="cmp-media-y" type="range" min="0" max="100" value="50"></label>
+         <button type="button" id="cmp-media-reset">Reset crop</button>
+         <button type="button" id="cmp-media-remove">Remove media</button>
+       </div>
+       <label>or hosted media URL (HTTPS) <input id="cmp-link" type="url" placeholder="https://…"></label>
+       <span id="cmp-media-note" aria-live="polite"></span>
+     </div>`);
   const pickerHTML=()=>`<div class="dest-picker" role="group" aria-label="Choose where this post goes">
     <p class="dest-step"><strong>1 · Where is this post going?</strong> <small>One group open at a time.</small></p>
     ${CREATE_GROUPS.map(g=>`<section class="dest-group ${openGroup===g.id?'is-open':''}" data-group="${g.id}">
@@ -3518,7 +3529,7 @@ function openComposer(){
     </div>`,
   sh=>{
     const $c=id=>sh.querySelector('#'+id);
-    let bg=draft.bg||COMPOSER_BG[0][1], slugTouched=false;
+    let bg=draft.bg||COMPOSER_BG[0][1], slugTouched=false, selectedMedia=null, mediaObjectUrl=null, mediaCrop={zoom:100,x:50,y:50};
     const dest=()=>CREATE_GROUPS.find(g=>g.id===selGroup).destinations.find(d=>d.id===selId);
     const channelId=()=>liveIds[selId]||selId;
     const val=id=>$c(id)?$c(id).value.trim():'';
@@ -3624,6 +3635,20 @@ function openComposer(){
         url:val('cmp-cta-url'),type:val('cmp-gtype'),start:val('cmp-start'),end:val('cmp-end'),media:mediaOn()});
       else pv.innerHTML=articlePreview(d,{headline:val('cmp-headline'),body:val('cmp-text'),slug:f.slug,
         answer:val('cmp-answer'),facts:val('cmp-facts'),media:mediaOn()});
+      const workbench=$c('cmp-media-workbench'), controls=$c('cmp-media-controls');
+      if(workbench){
+        if(selectedMedia && mediaObjectUrl){
+          const isVideo=selectedMedia.type.startsWith('video/');
+          workbench.innerHTML=(isVideo
+            ? `<video class="media-live-preview" controls playsinline preload="metadata" src="${mediaObjectUrl}"></video>`
+            : `<img class="media-live-preview" alt="Selected media local preview" src="${mediaObjectUrl}" style="object-fit:cover;transform:scale(${mediaCrop.zoom/100});object-position:${mediaCrop.x}% ${mediaCrop.y}%">`)
+            +`<small>${esc(selectedMedia.name)} · ${(selectedMedia.size/1048576).toFixed(2)} MB · local preview only · not uploaded</small>`;
+          if(controls) controls.hidden=isVideo;
+        }else{
+          workbench.innerHTML='<span class="media-empty">No media selected. The destination preview uses its template placeholder.</span>';
+          if(controls) controls.hidden=true;
+        }
+      }
     }
     function saveDraft(){ try{ localStorage.setItem('edos_composer_draft',JSON.stringify({
       text:selGroup==='facebook'?val('cmp-text'):draft.text||'',socialText:['tiktok','x','telegram','whatsapp'].includes(selGroup)?val('cmp-text'):draft.socialText||'',gtext:selGroup==='google'?val('cmp-text'):draft.gtext||'',
@@ -3643,9 +3668,33 @@ function openComposer(){
           saveDraft(); draw(); }));
       sh.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{ bg=b.dataset.bg;
         sh.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-checked',x===b)); saveDraft(); draw(); });
-      if($c('cmp-file')) $c('cmp-file').onchange=()=>{ const file=$c('cmp-file').files[0];
-        $c('cmp-media-note').textContent=file?(file.size>25*1024*1024?'Over 25MB — compress or use hosted link'
-          :file.name+' · '+(file.size/1048576).toFixed(1)+'MB · attaches after insert, QA pending'):''; draw(); };
+      const fileInput=$c('cmp-file'), drop=$c('cmp-drop');
+      function chooseLocalMedia(file){
+        const note=$c('cmp-media-note');
+        if(!file) return;
+        const allowed=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
+        if(!allowed.includes(file.type)){ if(note) note.textContent='Unsupported file type. Choose JPEG, PNG, WebP, GIF, MP4 or WebM.'; return; }
+        if(file.size>25*1024*1024){ if(note) note.textContent='File exceeds 25 MB. Compress it or use an approved hosted asset.'; return; }
+        if(mediaObjectUrl) URL.revokeObjectURL(mediaObjectUrl);
+        selectedMedia=file; mediaObjectUrl=URL.createObjectURL(file); mediaCrop={zoom:100,x:50,y:50};
+        if(note) note.textContent='Local preview ready. Secure upload is not configured; this file cannot be submitted to Approvals.';
+        draw();
+      }
+      if(fileInput) fileInput.onchange=()=>chooseLocalMedia(fileInput.files?.[0]);
+      if(drop){
+        drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragover');});
+        drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-dragover');});
+        drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragover');chooseLocalMedia(e.dataTransfer?.files?.[0]);});
+      }
+      ['zoom','x','y'].forEach(key=>$c('cmp-media-'+key)?.addEventListener('input',e=>{
+        mediaCrop[key==='zoom'?'zoom':key]=Number(e.target.value); draw();
+      }));
+      if($c('cmp-media-reset')) $c('cmp-media-reset').onclick=()=>{mediaCrop={zoom:100,x:50,y:50};
+        ['zoom','x','y'].forEach(k=>{if($c('cmp-media-'+k))$c('cmp-media-'+k).value=mediaCrop[k];});draw();};
+      if($c('cmp-media-remove')) $c('cmp-media-remove').onclick=()=>{
+        if(mediaObjectUrl) URL.revokeObjectURL(mediaObjectUrl);mediaObjectUrl=null;selectedMedia=null;
+        if(fileInput)fileInput.value='';draw();if($c('cmp-media-note'))$c('cmp-media-note').textContent='Media removed from local preview.';
+      };
       if($c('cmp-mock')) $c('cmp-mock').onclick=async()=>{ const out=$c('cmp-mock-out');
         const f=fields(); if(!f.pkg){ out.textContent='Facebook packages only.'; return; }
         const errs=validateFbPackage(parseFbPackage(f.body));
@@ -3705,7 +3754,7 @@ function openComposer(){
         return; }
       const link=val('cmp-link'), file=$c('cmp-file')&&$c('cmp-file').files[0];
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
-      if(file){ msg.textContent='Local file upload is disabled until authenticated Supabase Storage is configured. Use an HTTPS hosted media link.'; return; }
+      if(file){ msg.textContent='This file is available in the local preview only. Secure authenticated upload is not configured, so it cannot be submitted to Approvals. Use an approved HTTPS hosted asset or remove the local file.'; return; }
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       const intent=['Create post',selGroup,d.name,
         selGroup==='facebook'?('format '+f.format+' · first-comment CTA '+(f.pkg?f.pkg.ctaKind:'')
