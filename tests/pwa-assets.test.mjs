@@ -34,6 +34,10 @@ assert.match(app, /async function stableExternalRef\(channel,title,body\)/, 'UI 
 assert.match(app, /external_ref:await stableExternalRef\(channel,f.title,f.body\)/, 'composer writes a stable idempotency reference');
 assert.match(app, /external_ref:x.external_ref/, 'Feed In writes a stable idempotency reference');
 assert.match(app, /crypto\.subtle\.digest\('SHA-256'/, 'idempotency references use SHA-256');
+assert.match(app, /let renderGeneration = 0/, 'navigation renders have a monotonic generation');
+assert.match(app, /async function hydrateLive\(door,generation=renderGeneration\)/, 'live hydration is bound to its originating render');
+assert.match(app, /if\(!isCurrent\(\)\) return;/, 'stale live hydration exits before writing into a newer screen');
+assert.match(app, /generation!==renderGeneration \|\| current!==door/, 'late hydration completion cannot update the active navigation dock');
 
 assert.ok(!/icon-(?:192|512)|apple-touch-icon|maskable-512/.test(html + JSON.stringify(manifest) + sw),
   'no references to removed/missing raster icon assets');
