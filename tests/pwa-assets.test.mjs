@@ -33,7 +33,7 @@ assert.ok(app.includes('storage_path:link,'), 'media metadata stores only an HTT
 assert.match(app, /async function stableExternalRef\(channel,title,body\)/, 'UI imports derive deterministic references from canonical content');
 assert.match(app, /external_ref:await stableExternalRef\(channel,f.title,f.body\)/, 'composer writes a stable idempotency reference');
 assert.match(app, /external_ref:x.external_ref/, 'Feed In writes a stable idempotency reference');
-assert.match(app, /crypto\\.subtle\\.digest\('SHA-256'/, 'idempotency references use SHA-256');
+assert.match(app, /crypto\.subtle\.digest\('SHA-256'/, 'idempotency references use SHA-256');
 
 assert.ok(!/icon-(?:192|512)|apple-touch-icon|maskable-512/.test(html + JSON.stringify(manifest) + sw),
   'no references to removed/missing raster icon assets');
