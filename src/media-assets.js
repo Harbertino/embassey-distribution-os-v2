@@ -12,12 +12,12 @@
     return {ok:true,kind:file.type.startsWith('video/')?'video':'image',mime:file.type,size:file.size};
   }
   function safeFilename(name){
-    const base=String(name||'asset').normalize('NFKC').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100);
+    const base=String(name||'asset').normalize('NFKC').replace(/\\.\\./g,'-').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^[.-]+|[.-]+$/g,'').slice(0,100);
     return base||'asset';
   }
   function objectPath(userId,fileName,id){
-    if(!userId) throw new Error('Authenticated user identity is required.');
-    if(!id) throw new Error('Unique asset identifier is required.');
+    if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(userId||''))) throw new Error('A valid authenticated user identity is required.');
+    if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(id||''))) throw new Error('A valid unique asset identifier is required.');
     return String(userId)+'/'+String(id)+'/'+safeFilename(fileName);
   }
   async function upload({file,userId,accessToken,config,fetchImpl=fetch,id=crypto.randomUUID()}){
