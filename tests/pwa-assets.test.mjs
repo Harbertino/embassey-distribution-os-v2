@@ -62,3 +62,10 @@ assert.match(sw, /v31-creative-studio/, 'Creative Studio assets use a new PWA ca
 assert.match(app, /const mediaOn=\(\)=>!!\(selectedMedia/, 'drag-dropped media participates in composer state');
 assert.match(app, /const link=val\('cmp-link'\), file=selectedMedia/, 'local drag/drop media is blocked from approval insertion until upload');
 assert.match(app, /cmp-media-x/, 'manual crop positioning is exposed');
+
+assert.match(app, /FORMAT_TAGS\.filter\(f=>\['thread','long-authority','single-image-hook','carousel','reel-20s','question','post'\]\.includes\(f\.id\)\)/,
+  'Facebook composer exposes only Facebook-native format options');
+assert.match(app, /creativeContract=globalThis\.EDOS_CREATIVE_REGISTRY\?\.resolve\(contractPlatform,contractFormat\)/,
+  'approval insertion resolves an explicit platform/format contract');
+assert.match(app, /Unsupported creative format — blocked/,
+  'unsupported platform/format combinations fail closed before approval insertion');
