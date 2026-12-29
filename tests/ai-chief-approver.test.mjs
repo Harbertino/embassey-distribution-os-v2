@@ -55,7 +55,7 @@ for (const t of ['AI CHIEF Approver', 'Approve all safe', 'Safe lane', 'Review l
 assert.ok(app.includes('.slice(0,25)'), 'batch 25 cap');
 assert.ok(idx.includes('id="nav-toggle"') && idx.includes('aria-expanded'));
 assert.ok(css.includes('body.nav-collapsed .doors') && css.includes('.chief-card') && css.includes('100dvh'));
-assert.ok(sw.includes('v29-joyful-journey'));
+assert.ok(sw.includes('v30-pwa-assets'));
 assert.ok(!/setTimeout\([^)]*approv/i.test(app), 'no timeout approval');
 
 // ---- Visual principle: alignment/template/aspect/orientation, cut = hard park
