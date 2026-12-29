@@ -3635,6 +3635,12 @@ function openComposer(){
         url:val('cmp-cta-url'),type:val('cmp-gtype'),start:val('cmp-start'),end:val('cmp-end'),media:mediaOn()});
       else pv.innerHTML=articlePreview(d,{headline:val('cmp-headline'),body:val('cmp-text'),slug:f.slug,
         answer:val('cmp-answer'),facts:val('cmp-facts'),media:mediaOn()});
+      if(selectedMedia && mediaObjectUrl){
+        const isVideo=selectedMedia.type.startsWith('video/');
+        pv.insertAdjacentHTML('beforeend',isVideo
+          ? `<div class="creative-live-slot"><strong>Selected video · local preview</strong><video class="creative-live-media" controls playsinline preload="metadata" src="${mediaObjectUrl}"></video></div>`
+          : `<div class="creative-live-slot"><strong>Selected image · destination preview</strong><img class="creative-live-media" alt="Selected image in destination preview" src="${mediaObjectUrl}" style="object-position:${mediaCrop.x}% ${mediaCrop.y}%;transform:scale(${mediaCrop.zoom/100})"></div>`);
+      }
       const workbench=$c('cmp-media-workbench'), controls=$c('cmp-media-controls');
       if(workbench){
         if(selectedMedia && mediaObjectUrl){
