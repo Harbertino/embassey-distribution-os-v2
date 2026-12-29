@@ -203,3 +203,46 @@ The V2 branch now derives a deterministic `edos-v2:<SHA-256>` external reference
 This does not retroactively reconcile legacy rows against the new hash scheme, and the existing UI duplicate lookup remains a secondary convenience check rather than the source of truth. A duplicate-key response must be treated as a held/retry-safe result, not retried with a new reference. No production database change was made.
 
 The previous audit wording that described the database as lacking a uniqueness constraint was inaccurate; the finding is now specifically the omission of stable references from these UI insert paths.
+
+
+## Phase 3 — creative intelligence and product demonstration requirements
+
+The following requirements were supplied by the owner during the takeover. They are accepted as target architecture and release acceptance criteria; they are **not yet claimed as implemented**. Each capability must be verified against code, integrations and test evidence before it is marked complete.
+
+### 1. Platform- and format-aware content production
+
+Every content item must carry destination, format, template version and applicable checklist version through generation, editing, preview, approval and distribution. Required destination families include Facebook, Google Business Profile, YouTube, websites and blogs. Formats include, as applicable, Facebook threads, long-form posts, carousels, Reels and other templates.
+
+Editors and previews must reflect the actual output format: slide-by-slide carousel editing, sequenced thread editing, vertical-video preview, YouTube metadata/thumbnail/description preview, and article/page editing with headings, links, media and SEO fields. A generic editor or preview is not acceptable evidence of format fidelity.
+
+### 2. Embassey creative intelligence and visual QA
+
+Every visual must be conceptually tied to the post and communicate its message, not merely decorate it. Creative direction should be premium, distinctive and contextually accurate, with immersive Embassey brand colours. The official user-provided multicolour logo, AI Chipfish tag, founder headshot crop and branded footer may be used where they strengthen the composition; none should be forced into an unsuitable layout.
+
+Visual QA must assess message-to-image relevance, brand fidelity, composition, typography, image quality, platform dimensions, storytelling and professional finish. Failed visuals return with actionable correction instructions. Preserve source assets and creative derivatives separately, with traceable associations to the content item.
+
+### 3. Approved Drive asset intelligence
+
+Use the nine allowlisted shared Drive folders as an approved asset library for authentic photos, event participation, hackathons, builderathons, workshops, certificates, testimonials and other institutional evidence. Search and rank candidate assets by content relevance, authenticity, provenance, rights/permissions, quality and destination suitability. Never fabricate or overstate evidence, alter certificate facts, invent testimonials or expose restricted material. Preserve originals; record source location and derivative lineage.
+
+### 4. Live innovation visual intelligence
+
+When a post discusses an Embassey innovation, product, service, pilot or tool, identify its verified official website/innovation URL and inspect the actual experience. Where access and technical capability permit, capture genuine screenshots or screen recordings and adapt/crop them into platform-specific creative assets. Never bypass authentication or access controls, capture private information, or imply features that are not present. Record source URL and capture provenance. If capture is unavailable, use an approved Drive asset or an accurate original visual and disclose the limitation internally.
+
+### 5. Innovation walkthrough video studio
+
+For tutorial or walkthrough content, an authorised browser agent should navigate the approved public/demo experience from homepage through dashboard, key sections, workflows and features. Use approved demo/test accounts and synthetic data only. Capture a coherent source recording when the browser/runtime supports recording; otherwise use a documented approved capture workflow and do not claim a recording was made.
+
+The production pipeline should create suitable vertical Reels/short-form edits and standard landscape video uploads, with narration, subtitles, zooms, instructional callouts, branded transitions, thumbnail/cover artwork and matching platform-specific captions. Keep original captures, edited outputs, source URL, edit lineage and associated content item traceable. Walkthrough videos remain drafts until exact-visual and exact-text owner approval.
+
+### 6. Winner Intelligence
+
+Analyse high-performing creators, campaigns, distribution systems and content formats to extract transferable patterns in hooks, storytelling, positioning, packaging, visual technique, cadence, sequencing, distribution and CTA. Adapt these principles into original Embassey content. Do not copy protected text, assets, likenesses or proprietary creative expression.
+
+### 7. Approval and safety boundary
+
+AI agents may inspect approved sources, generate and edit content, assess quality and propose corrections. They do not grant final owner approval or publish, schedule or send content. Exact-text and exact-visual approval remain separate mandatory gates. Private data, credentials and restricted assets must never enter public creative outputs. All generated content remains in the awaiting/review state until an authorised owner acts.
+
+### Implementation gate
+
+Before declaring these capabilities complete, inspect current registries, prompt flows, editors, preview components, asset connectors, browser tooling and media pipeline; map each requirement to concrete code and tests; then implement in isolated slices. Browser-based recording, Drive access, image editing and video rendering must be proven with real permitted test flows. Documentation alone is not implementation evidence.
