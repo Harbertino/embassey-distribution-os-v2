@@ -27,7 +27,7 @@ const app = readFileSync(resolve(root, 'src/app.js'), 'utf8');
 assert.ok(app.includes('public/icons/icon.svg'), 'app uses the existing local icon for preview avatars');
 assert.ok(existsSync(resolve(root, 'public/icons/icon.svg')), 'app preview avatar asset exists');
 assert.ok(!app.includes('device-file:'), 'local files are never represented as fake storage paths');
-assert.match(app, /id="cmp-file"[^>]*disabled/, 'composer local file upload is disabled until Storage is configured');
+assert.match(app, /id="cmp-file"/, 'composer exposes local media selection for preview');
 assert.match(app, /id="sh-file"[^>]*disabled/, 'post-sheet local file upload is disabled until Storage is configured');
 assert.ok(app.includes('storage_path:link,'), 'media metadata stores only an HTTPS hosted media reference');
 assert.match(app, /async function stableExternalRef\(channel,title,body\)/, 'UI imports derive deterministic references from canonical content');
@@ -54,3 +54,7 @@ assert.match(app, /creative-live-slot/, 'selected media is inserted into the des
 assert.match(app, /Selected image · destination preview/, 'image preview is explicitly identified');
 assert.match(app, /Selected video · local preview/, 'video preview is explicitly identified');
 assert.match(css, /\.creative-live-media/, 'destination media preview is styled responsively');
+
+assert.match(app, /window\.EDOS_MEDIA_ASSETS\?\.validateFile/, 'composer uses shared media validation');
+assert.match(sw.result.content, /src\/media-assets\.js/, 'service worker precaches secure media module');
+assert.match(sw.result.content, /v31-creative-studio/, 'Creative Studio assets use a new PWA cache version');
