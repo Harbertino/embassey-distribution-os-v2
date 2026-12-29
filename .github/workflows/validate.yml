@@ -25,6 +25,7 @@ jobs:
           node --check src/approval-routing.js
           node --check src/platform-compliance.js
           node --check src/creative-registry.js
+          node --check src/media-assets.js
           node --check sw.js
       - name: Run all dependency-free tests
         shell: bash
