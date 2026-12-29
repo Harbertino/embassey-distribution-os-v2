@@ -1,7 +1,7 @@
 // Versioned shell cache. Never cache API/health/auth — live data must stay live.
-const CACHE = 'embassey-distribution-os-v30-pwa-assets';
+const CACHE = 'embassey-distribution-os-v31-creative-studio';
 const SHELL = ['./', 'index.html', 'src/styles.css', 'src/config.js', 'src/data.js',
-  'src/prompts.js', 'src/approval-routing.js', 'src/platform-compliance.js', 'src/creative-registry.js', 'src/app.js', 'manifest.webmanifest', 'public/icons/icon.svg'];
+  'src/prompts.js', 'src/approval-routing.js', 'src/platform-compliance.js', 'src/creative-registry.js', 'src/media-assets.js', 'src/app.js', 'manifest.webmanifest', 'public/icons/icon.svg'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL)))); // no skipWaiting: user taps Reload
 self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
