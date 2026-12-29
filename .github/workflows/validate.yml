@@ -22,7 +22,7 @@ jobs:
           node --check src/data.js
           node --check src/prompts.js
           node --check src/app.js
-          node --check src/approval-routing.js
+          node --check src/approval-routing.js\n          node --check src/platform-compliance.js
           node --check sw.js
       - name: Run all dependency-free tests
         shell: bash
