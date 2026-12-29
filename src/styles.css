@@ -487,3 +487,21 @@ main:has(.receipt){max-width:1120px}
 .chief-card:hover{border-color:var(--gold)}
 .card-hint{color:var(--muted);font-size:13px;margin:10px 0 4px}
 .mx-table tbody tr,.sched-table tbody tr{cursor:pointer}
+
+
+/* Interactive Creative Studio media drop zone — local preview only until
+   authenticated Storage and immutable asset versioning are enabled. */
+.media-drop{display:grid;gap:10px;padding:14px;border:2px dashed var(--line);border-radius:16px;background:#f8fafc;transition:border-color .15s,background .15s}
+.media-drop.is-dragover{border-color:var(--petal-b);background:#eff6ff}
+.media-pick{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;padding:10px 14px;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}
+.media-pick input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.media-pick:focus-within{outline:3px solid var(--petal-b);outline-offset:3px}
+.media-drop-hint,.media-empty{font-size:13px;color:var(--muted)}
+.media-workbench{min-height:90px;display:grid;place-items:center;gap:8px;padding:10px;background:#0b1220;border-radius:12px;overflow:hidden}
+.media-live-preview{display:block;max-width:100%;max-height:420px;object-fit:contain;border-radius:8px}
+.media-workbench small{color:#e2e8f0;text-align:center;overflow-wrap:anywhere}
+.media-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.media-controls label{font-size:12px}
+.media-controls input{width:100%}
+.media-controls button{min-height:38px}
+@media(max-width:620px){.media-controls{grid-template-columns:1fr 1fr}.media-live-preview{max-height:300px}}
