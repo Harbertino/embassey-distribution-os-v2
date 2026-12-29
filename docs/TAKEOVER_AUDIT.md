@@ -170,3 +170,19 @@ Several dashboard and More-screen reads use fixed limits (for example, pipeline 
 ### Phase 2 disposition
 
 Do not merge or deploy on the basis of static CI alone. The next implementation slice should address media upload truthfulness and idempotency first, then transactional batch approval and stale-render protection. Authentication/session hardening and pagination follow. Browser-based tests are required before any release claim.
+
+
+### Phase 2 implementation update — media safety containment (29 Dec 2026)
+
+A read-only inspection of the linked production Supabase project confirmed that `storage.buckets` currently returns **zero buckets**, and `pg_policies` returns **zero Storage policies**. The live `media_assets` table stores metadata fields (`kind`, `storage_path`, `hook`, `qa_score`, `qa_passed`, timestamps); this is not itself a binary-object store. No production schema, bucket, policy, or data was changed.
+
+The V2 branch now contains a containment fix:
+- Local file inputs in the composer and full-post sheet are disabled while authenticated Storage is unconfigured.
+- A selected local file is rejected rather than converted into a `device-file:<filename>` placeholder.
+- Media metadata accepts only the HTTPS hosted-media reference path in these flows.
+- The UI now states that the template preview is not an uploaded asset and that media QA remains pending.
+- The PWA regression test asserts that the fake `device-file:` path is absent and both local file controls remain disabled.
+
+This is a safety correction, **not** completion of durable media upload. Proper local upload remains blocked pending a dedicated bucket, narrowly scoped authenticated Storage policies, MIME/size validation, object retrieval verification, and a staging test. No bucket was created in production.
+
+The audit update was committed on the active branch; CI must be checked against the latest branch HEAD before this slice is called verified.
