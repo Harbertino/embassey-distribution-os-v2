@@ -79,3 +79,12 @@ assert.match(app, /Format checks:/,
   'preview exposes the applicable format-specific checklist');
 assert.match(css, /\.creative-contract\{/,
   'platform-format contract has dedicated responsive styling');
+
+assert.match(app, /Carousel slide-by-slide editor/, 'Facebook carousel exposes independent slide copy fields');
+assert.match(app, /data-carousel-slide=/, 'carousel slide content is independently addressable');
+assert.match(app, /carouselOk:fmt!=='carousel'\|\|carouselSlides.length===3/, 'carousel submission requires three non-empty slide cards');
+assert.match(app, /Carousel blocked/, 'incomplete carousel is blocked before approval insertion');
+assert.match(app, /Carousel preview · 3 slides/, 'carousel preview renders the slide sequence');
+assert.match(css, /\.carousel-preview-track\{/, 'carousel preview uses a dedicated horizontal slide strip');
+assert.match(css, /@media\(max-width:560px\)/, 'carousel preview has a mobile layout');
+console.log('creative-studio carousel assertions PASS');
