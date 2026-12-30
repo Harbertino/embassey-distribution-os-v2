@@ -786,11 +786,12 @@ const screens = {
 };
 
 /* ---------- Supabase live binding ---------- */
-const SB_URL = (window.EDOS_CONFIG||{}).supabaseUrl || 'https://hpyxxiwhcxjtbgojsiqt.supabase.co';
+const SB_URL = (window.EDOS_CONFIG||{}).supabaseUrl || ''; // fail closed: never fall back to another environment
 const sbKey = () => (window.EDOS_CONFIG||{}).publishableKey || localStorage.getItem('edos_publishable_key') || '';
 const session = () => { try { return JSON.parse(localStorage.getItem('edos_session')||'null'); } catch { return null; } };
 const sbToken = () => session()?.access_token || '';
 async function sbFetch(path, opts={}){
+  if(!SB_URL) throw new Error('Supabase config missing — fail closed, no environment fallback.');
   const r = await fetch(SB_URL+path, {...opts, headers:{ apikey:sbKey(),
     Authorization:'Bearer '+(sbToken()||sbKey()), 'Content-Type':'application/json', ...(opts.headers||{}) }});
   if(r.status===401 && session()?.refresh_token){ if(await refreshSession()) return sbFetch(path,opts); }
@@ -2333,7 +2334,7 @@ const CREATE_LIMITS={facebook:{hard:63206,fold:477,label:'Facebook post limit 63
   telegram:{hard:4096,label:'Telegram message limit 4,096 characters'},
   whatsapp:{soft:1024,label:'WhatsApp Channel guide ~1,024 characters'}};
 const CREATE_GROUPS=[
- {id:'facebook',label:'Facebook Pages',note:'7 Pages · Academy first',destinations:[
+ {id:'facebook',label:'Facebook Pages',note:'7 Pages + Academic Press to create + personal manual · Academy first',destinations:[
   {id:'fb-academy',name:'Embassey Digital and Tech Academy',sub:'@Embasseydigital',badge:'Academy first',match:['academy']},
   {id:'fb-services',name:'Embassey Digital and Tech Services',sub:'Facebook Page',match:['services','tech-services']},
   {id:'fb-nerdc-lesson-planner',name:'DLPilot by Embassey',sub:'Facebook Page',match:['nerdc','lesson','dlpilot']},
@@ -3390,6 +3391,8 @@ function openComposer(){
        </div>
        <label>or hosted media URL (HTTPS) <input id="cmp-link" type="url" placeholder="https://…"></label>
        <span id="cmp-media-note" aria-live="polite"></span>
+       <p><button type="button" class="tool" id="cmp-upload-test">Controlled staging upload test — no post created</button></p>
+       <span id="cmp-upload-test-out" aria-live="polite"></span>
      </div>`);
   const pickerHTML=()=>{
     if(!selGroup) return `<div class="dest-picker dest-platform-step" role="group" aria-label="Choose a platform">
@@ -3399,7 +3402,7 @@ function openComposer(){
     const g=CREATE_GROUPS.find(x=>x.id===selGroup);
     if(selId){ const chosen=g.destinations.find(d=>d.id===selId);
       return `<div class="dest-picker dest-selected-step" role="group" aria-label="Selected destination">
-        <p class="dest-step"><strong>1 · Destination selected</strong></p>
+        <p class="dest-step"><strong>2 · Destination selected</strong></p>
         <div class="dest-row is-selected dest-selected-summary">${destIcon(g.id,34)}<span><strong>${esc(chosen.name)}</strong><small>${esc(g.label)} · ${esc(chosen.sub)}</small></span><span class="dest-check" aria-hidden="true">✓</span></div>
         <button type="button" class="tool" data-change-destination>Change destination</button>
       </div>`;
@@ -3415,9 +3418,11 @@ function openComposer(){
         <span class="dest-check" aria-hidden="true">${selId===d.id?'✓':''}</span></button>`).join('')}</div></div>`;
   };
   const templateHTML=()=>{
-    const g=CREATE_GROUPS.find(x=>x.id===selGroup), d=g.destinations.find(x=>x.id===selId);
-    if(!selGroup||!selId) return `<section class="composer-step-empty"><strong>3 · Your composer will appear here</strong><p>Select a platform, then one destination. The matching format and editor will load here.</p></section>`;
-    if(selGroup==='facebook') return `<p class="dest-step"><strong>2 · Facebook post</strong> <small>${esc(d.name)} · media 4:5 portrait / 1.91:1 link / 1:1 / 9:16 reel</small></p>
+    const g=CREATE_GROUPS.find(x=>x.id===selGroup);
+    if(!selGroup||!selId||!g) return `<section class="composer-step-empty"><strong>3 · Your composer will appear here</strong><p>Select a platform, then one destination. The matching format and editor will load here.</p></section>`;
+    const d=g.destinations.find(x=>x.id===selId);
+    if(!d) return `<section class="composer-step-empty"><strong>3 · Your composer will appear here</strong><p>Select a platform, then one destination. The matching format and editor will load here.</p></section>`;
+    if(selGroup==='facebook') return `<p class="dest-step"><strong>3 · Facebook post — choose format, compose, preview</strong> <small>${esc(d.name)} · media 4:5 portrait / 1.91:1 link / 1:1 / 9:16 reel</small></p>
     <label>Format tag (weekly mix rotation) <select id="cmp-format">${FORMAT_TAGS.filter(f=>['thread','long-authority','single-image-hook','carousel','reel-20s','question','post'].includes(f.id)).map(f=>`<option value="${f.id}" ${(draft.format||'post')===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></label>
     <label class="sr" for="cmp-text">Main post text</label>
     <textarea id="cmp-text" rows="7" placeholder="AI CHIEF PRIEST, what's the value today? Main hook post — approval covers the whole package below as ONE item.">${esc(draft.text||'')}</textarea>
@@ -3460,7 +3465,7 @@ function openComposer(){
     ${row('share','Threads crosspost','Gated','Not connected. Intent only — never claims posted.',toggle('cmp-threads','Threads intent',!!draft.threads))}
     ${row('approve','AI label','Ready','Disclosure control, default ON. The line is in the exact copy approval covers.',toggle('cmp-ai','AI-generated media disclosure',draft.ai!==false))}
     </div>`;
-    if(selGroup==='google') return `<p class="dest-step"><strong>2 · Google post</strong> <small>${esc(d.name)} · one category, all 4 listings</small></p>
+    if(selGroup==='google') return `<p class="dest-step"><strong>3 · Google post — choose format, compose, preview</strong> <small>${esc(d.name)} · one category, all 4 listings</small></p>
     ${d.verified?'':'<p class="notice" role="note"><strong>Unverified listing — publish gated.</strong> This can be drafted and approved here; it cannot publish until the listing is verified.</p>'}
     <label>Post type <select id="cmp-gtype"><option>What’s new</option><option>Event</option><option>Offer</option></select></label>
     <label class="sr" for="cmp-text">Google post text</label>
@@ -3474,7 +3479,7 @@ function openComposer(){
     ${row('globe','Event / offer dates','Optional','For Event and Offer posts. Dates travel inside the approval pack.',
       `<label>Start <input id="cmp-start" type="date"></label><label>End <input id="cmp-end" type="date"></label>`)}
     </div>`;
-    if(selGroup==='youtube') return `<p class="dest-step"><strong>2 · YouTube package</strong> <small>AI CHIEF PRIEST TV @AIChiefPriestTV · PRIVATE test uploaded · video ID e83ifr-2aqk · thumbnail A set · uploadStatus uploaded · processingStatus processing at readback 29 Dec 2026 12:36 WAT · public gated on separate exact approval (API correction: unverified uploads NOT private-locked; audit = quota extension only)</small></p>
+    if(selGroup==='youtube') return `<p class="dest-step"><strong>3 · YouTube package — choose format, compose, preview</strong> <small>AI CHIEF PRIEST TV @AIChiefPriestTV · PRIVATE test uploaded · video ID e83ifr-2aqk · thumbnail A set · uploadStatus uploaded · processingStatus processing at readback 29 Dec 2026 12:36 WAT · public gated on separate exact approval (API correction: unverified uploads NOT private-locked; audit = quota extension only)</small></p>
     <p class="notice" role="note"><strong>Public gated — honest.</strong> YouTube OAuth connected, stats verified 29 Dec 2026 (Analytics 28d: 3 views · 6 min · 2:01 avg · 0 gained/lost; Data API returned 0/0/0, discrepancy noted). Private test uploaded 29 Dec 2026: “2027 No Go Wait For You — AI No Dey Pay Anybody | AI Chief Priest TV” · video ID e83ifr-2aqk · PRIVATE only · thumbnail A set · uploadStatus uploaded · processingStatus processing at readback 29 Dec 2026 12:36 WAT. Public release gated on separate exact approval (API correction: unverified uploads NOT private-locked; audit = quota extension only) — no publish, schedule or privacy change from here.
     This builds the full package for exact-text + exact-visual approval (batch 25, auto-send OFF); it uploads, publishes and schedules nothing, and spends nothing. No channel edits from here.</p>
     <label>Format <select id="cmp-yt-format">
@@ -3499,7 +3504,7 @@ function openComposer(){
     ${mediaRow('Thumbnail / Shorts cover')}
     ${row('approve','AI label','Ready','Disclosure declaration travels inside the exact package approval covers.',toggle('cmp-ai','AI-generated media disclosure',draft.ai!==false))}
     </div>`;
-    if(['tiktok','x','telegram','whatsapp'].includes(selGroup)) return `<p class="dest-step"><strong>2 · ${esc(g.label)} post</strong> <small>${esc(d.name)} · unified strategy: story hook → pain → need → solution → proof → one CTA</small></p>
+    if(['tiktok','x','telegram','whatsapp'].includes(selGroup)) return `<p class="dest-step"><strong>3 · ${esc(g.label)} post — compose and preview</strong> <small>${esc(d.name)} · unified strategy: story hook → pain → need → solution → proof → one CTA</small></p>
     <p class="notice" role="note"><strong>Manual gate.</strong> ${esc(d.gated||'Draft/approval only.')} This builds the package for exact-text + exact-visual approval (batch 25, auto-send OFF); it publishes/sends/schedules nothing.</p>
     <label class="sr" for="cmp-text">Exact post text</label>
     <textarea id="cmp-text" rows="6" placeholder="Open inside a real moment. Name the pain. Communicate the need. Then the solution, exact proof, one CTA. No generic.">${esc(draft.socialText||'')}</textarea>
@@ -3507,7 +3512,7 @@ function openComposer(){
     <div class="composer-rows">${mediaRow('Cover / poster image')}
     ${row('approve','AI label','Ready','Realistic AI media labelled in-app; disclosure travels in the exact package.',toggle('cmp-ai','AI-generated media disclosure',draft.ai!==false))}
     </div>`;
-    return `<p class="dest-step"><strong>2 · Website article</strong> <small>${esc(d.name)} · ${esc(d.sub)}</small></p>
+    return `<p class="dest-step"><strong>3 · Website article — compose and preview</strong> <small>${esc(d.name)} · ${esc(d.sub)}</small></p>
     ${d.route==='netlify-blocked'?'<p class="notice" role="note"><strong>Netlify route blocked — wrong account.</strong> Draft and approval only here; publishing waits for the right Netlify account. Energy stays on Lovable, never Netlify.</p>':''}
     <label>Headline <input id="cmp-headline" placeholder="The exact headline" value="${esc(draft.headline||'')}"></label>
     <label>Slug (auto from headline, editable) <input id="cmp-slug" placeholder="auto-slug"></label>
@@ -3607,7 +3612,9 @@ function openComposer(){
     function setCounter(id,kind,len){ const el=$c(id); if(!el) return null;
       const s=charStatus(kind,len); el.textContent=s.msg; el.className='char-count is-'+s.state; return s; }
     function draw(){
+      if(!selGroup||!selId) return;
       const f=fields(), d=dest();
+      if(!d) return;
       let status=null;
       if(f.countKind) status=setCounter('cmp-count',f.countKind,f.countLen);
       else if($c('cmp-count')){ $c('cmp-count').textContent=f.countLen.toLocaleString()+' characters · no hard platform limit for a website article — quality and the SEO guides below rule.';
@@ -3724,6 +3731,22 @@ function openComposer(){
         draw();
       }
       if(fileInput) fileInput.onchange=()=>chooseLocalMedia(fileInput.files?.[0]);
+      if($c('cmp-upload-test')) $c('cmp-upload-test').onclick=async()=>{
+        const out=$c('cmp-upload-test-out'); const file=selectedMedia||fileInput?.files?.[0];
+        const cfg=window.EDOS_CONFIG||{};
+        if(cfg.supabaseUrl!=='https://qfwicxhrqrenuxfquxbj.supabase.co'||cfg.storageBucket!=='edos-staging-media'){
+          out.textContent='Staging upload test blocked: this build is not bound to the isolated staging project/bucket.'; return; }
+        if(!sbToken()){ out.textContent='Login first (More → Owner login). No upload attempted.'; return; }
+        if(!file){ out.textContent='Choose a JPEG/PNG/WebP/GIF/MP4/WebM file first. No upload attempted.'; return; }
+        out.textContent='Uploading controlled staging test file…';
+        try{
+          const uploaded=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),
+            config:{...cfg,storageEnabled:true}});
+          out.textContent='Staging upload PASS · mediaId '+uploaded.mediaId+' · bucket '+uploaded.bucket
+            +' · path '+uploaded.path+' · '+uploaded.mime+' · '+uploaded.size+' bytes · sha256 '+uploaded.sha256
+            +' · status '+uploaded.status+' · No post was created, published or scheduled.';
+        }catch(e){ out.textContent='Staging upload FAIL: '+e.message+' · No post was created.'; }
+      };
       if(drop){
         drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragover');});
         drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-dragover');});
@@ -3838,28 +3861,22 @@ function openComposer(){
         if(existing.some(isDup)){
           msg.innerHTML='<span class="pill bad">Duplicate held out</span> Same exact text already exists for this destination — never re-import.';
           $c('cmp-send').disabled=false; return; }
+        let mediaId=null, mediaNote='';
+        if(file){
+          const uploaded=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
+          mediaId=uploaded.mediaId; mediaNote=' Media uploaded first and attached, QA pending.';
+        }else if(link){
+          const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
+            headers:{Prefer:'return=representation'},
+            body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link,
+              hook:f.title.split(/\s+/).slice(0,6).join(' ')})});
+          mediaId=asset.id; mediaNote=' Media attached, QA pending.';
+        }
         const [post]=await sbFetch('/rest/v1/pipeline_posts',{method:'POST',
           headers:{Prefer:'return=representation'},
           body:JSON.stringify({channel_id:channel,title:f.title,body:f.body,format:f.format,
-            originator:intent,status:'awaiting',
+            originator:intent,status:'awaiting',...(mediaId?{media_id:mediaId}:{}),
             external_ref:await stableExternalRef(channel,f.title,f.body)})});
-        let mediaNote='';
-        if(post&&(link||file)){ try{
-            let mediaId;
-            if(file){
-              const uploaded=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
-              mediaId=uploaded.mediaId;
-            }else{
-              const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
-                headers:{Prefer:'return=representation'},
-                body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link,
-                  hook:f.title.split(/\s+/).slice(0,6).join(' ')})});
-              mediaId=asset.id;
-            }
-            await sbFetch('/rest/v1/pipeline_posts?id=eq.'+post.id,{method:'PATCH',
-              headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:mediaId})});
-            mediaNote=' Media attached, QA pending.';
-          }catch(e){ mediaNote=' Post inserted; media attach failed ('+e.message+') — media remains QA-pending and unpublished.'; } }
         try{ localStorage.removeItem('edos_composer_draft'); }catch{}
         closeSheet(); toast('Create post in Approvals ✓ exact-text + exact-visual review next — nothing posted.'+mediaNote);
         render('approvals',{fromHistory:true,replace:true});

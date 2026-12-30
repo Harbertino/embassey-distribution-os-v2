@@ -210,7 +210,8 @@ button.kpi:hover{border-color:var(--gold);transform:translateY(-2px)}
 .review-post>small{color:var(--muted);display:block;margin-top:2px}
 /* Icon toolbar */
 .tool-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-button.tool{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;font-weight:700}
+button.tool{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;font-weight:700;overflow-wrap:normal;word-break:normal;max-width:100%}
+button.tool>span{overflow-wrap:normal;word-break:normal}
 button.tool svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;
  stroke-linecap:round;stroke-linejoin:round}
 button.tool[aria-pressed="true"]{background:var(--navy);color:var(--gold);border-color:var(--navy);
