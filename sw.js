@@ -1,5 +1,5 @@
 // Versioned shell cache. Never cache API/health/auth — live data must stay live.
-const CACHE = 'embassey-distribution-os-v31-creative-studio';
+const CACHE = 'embassey-distribution-os-v32-media-derivatives';
 const SHELL = ['./', 'index.html', 'src/styles.css', 'src/config.js', 'src/data.js',
   'src/prompts.js', 'src/approval-routing.js', 'src/platform-compliance.js', 'src/creative-registry.js', 'src/media-assets.js', 'src/app.js', 'manifest.webmanifest', 'public/icons/icon.svg'];
 self.addEventListener('install', e => e.waitUntil(

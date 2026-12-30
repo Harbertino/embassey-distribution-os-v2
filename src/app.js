@@ -2174,7 +2174,7 @@ async function loadMediaLibrary(){
     if(status==='passed'&&(score==null||score<95)){ st.textContent='QA pass requires score ≥95.'; return; }
     try{
       await sbFetch('/rest/v1/media_assets?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},
-        body:JSON.stringify({qa_status:status,qa_score:score,qa_passed:status==='passed',
+        body:JSON.stringify({qa_status:status,qa_score:score,
           qa_reviewer:session()?.user?.email||'owner',qa_at:new Date().toISOString()})});
       toast('QA '+status+' ✓ mediaId '+id);
       await loadMediaLibrary();
