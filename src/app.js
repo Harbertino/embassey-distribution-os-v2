@@ -2771,7 +2771,7 @@ function mediaDesigner(format){
 }
 function mediaSpecFor(platform,format,destId){
   const contract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(platform,format||'post');
-  const fallback=platform==='facebook'?'4:5':platform==='google'?'4:3':platform==='youtube'?'16:9':'4:5';
+  const fallback=platform==='facebook'?'4:5':platform==='google'?'4:3':platform==='youtube'?(format==='youtube-shorts'?'9:16':'16:9'):'4:5';
   const aspect=contract?.supported?contract.aspect:fallback;
   const colour=DIVISION_COLOURS[destId]||['Embassey navy/gold','#0b1226'];
   return {aspect,format:format||'post',
