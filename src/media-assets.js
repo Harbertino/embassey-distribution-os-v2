@@ -20,20 +20,22 @@
     if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(id||''))) throw new Error('A valid unique asset identifier is required.');
     return String(userId)+'/'+String(id)+'/'+safeFilename(fileName);
   }
-  async function upload({file,userId,accessToken,config,fetchImpl=fetch,id=crypto.randomUUID()}){
+  async function upload({file,accessToken,config,fetchImpl=fetch}){
     const check=validateFile(file); if(!check.ok) throw new Error(check.reason);
-    const bucket=String(config?.storageBucket||'');
-    if(config?.storageEnabled!==true||!bucket) throw new Error('Secure media storage is not enabled. A private bucket and verified RLS policies are required.');
+    if(config?.storageEnabled!==true) throw new Error('Secure media upload is disabled until staging end-to-end verification is approved.');
     if(!accessToken) throw new Error('Authenticated session required for media upload.');
     const base=String(config?.supabaseUrl||'').replace(/\/$/,'');
     if(!/^https:\/\//.test(base)) throw new Error('Supabase HTTPS endpoint is not configured.');
-    const path=objectPath(userId,file.name,id);
-    const response=await fetchImpl(base+'/storage/v1/object/'+encodeURIComponent(bucket)+'/'+path.split('/').map(encodeURIComponent).join('/'),{
+    const response=await fetchImpl(base+'/functions/v1/media-upload',{
       method:'POST',headers:{apikey:String(config.publishableKey||''),Authorization:'Bearer '+accessToken,
-        'Content-Type':check.mime,'x-upsert':'false'},body:file
+        'x-media-mime':check.mime,'x-media-filename':safeFilename(file.name)},body:file
     });
-    if(!response.ok) throw new Error('Storage upload failed ('+response.status+').');
-    return {bucket,path,kind:check.kind,mime:check.mime,size:check.size,assetId:id};
+    let payload={}; try{payload=await response.json();}catch{}
+    if(!response.ok) throw new Error(payload.error||('Authenticated media upload failed ('+response.status+').'));
+    if(!payload.mediaId||payload.status!=='uploaded'||payload.bucket!==config.storageBucket)
+      throw new Error('Upload response did not satisfy the media metadata contract.');
+    return {mediaId:payload.mediaId,bucket:payload.bucket,path:payload.path,kind:check.kind,
+      mime:payload.mime,size:payload.size,sha256:payload.sha256,status:payload.status};
   }
   root.EDOS_MEDIA_ASSETS=Object.freeze({MAX_BYTES,MIME,validateFile,safeFilename,objectPath,upload});
 })(typeof window!=='undefined'?window:globalThis);
