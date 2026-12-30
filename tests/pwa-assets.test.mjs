@@ -47,7 +47,7 @@ assert.match(app, /id="cmp-drop"/, 'composer exposes an interactive drag-and-dro
 assert.match(app, /chooseLocalMedia\(file\)/, 'composer validates and previews selected local media');
 assert.match(app, /cmp-media-zoom/, 'composer exposes crop zoom controls');
 assert.match(app, /cmp-media-remove/, 'composer allows removing a selected local preview');
-assert.match(app, /Secure media upload is disabled until staging end-to-end verification is approved/, 'local preview cannot be mistaken for durable uploaded media');
+assert.match(app, /Secure staging media upload is disabled pending authenticated end-to-end verification/, 'local preview cannot be mistaken for durable uploaded media');
 assert.match(css, /\.media-drop\.is-dragover/, 'drop zone has an accessible visual drag state');
 assert.match(css, /\.media-live-preview/, 'live media preview has dedicated responsive styling');
 
