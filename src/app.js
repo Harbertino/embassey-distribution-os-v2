@@ -3447,6 +3447,7 @@ function openComposer(){
     <span id="cmp-mock-out" aria-live="polite"></span></p>
     <div class="composer-rows">
     ${mediaRow('Photo / video')}
+    <details class="composer-advanced"><summary><strong>Advanced options</strong> — tag, feeling, check-in, live, background, crosspost</summary>
     ${row('comment','Tag people','Gated',
       'Native personal tagging is not available via the Page API. Intent only — mentor naming/tagging only after you confirm the person/handle.',
       `<label>Tag intent (names/handles, for approval pack) <input id="cmp-tags" placeholder="e.g. @handle — confirm before any naming" value="${esc(draft.tags||'')}"></label>`)}
@@ -3463,6 +3464,7 @@ function openComposer(){
           title="${name}" aria-label="${name}" style="background:${hex}"></button>`).join('')}</span>`)}
     ${row('share','Instagram crosspost','Gated','Login/assignment pending. Intent only — never claims posted.',toggle('cmp-ig','Instagram intent',!!draft.ig))}
     ${row('share','Threads crosspost','Gated','Not connected. Intent only — never claims posted.',toggle('cmp-threads','Threads intent',!!draft.threads))}
+    </details>
     ${row('approve','AI label','Ready','Disclosure control, default ON. The line is in the exact copy approval covers.',toggle('cmp-ai','AI-generated media disclosure',draft.ai!==false))}
     </div>`;
     if(selGroup==='google') return `<p class="dest-step"><strong>3 · Google post — choose format, compose, preview</strong> <small>${esc(d.name)} · one category, all 4 listings</small></p>
@@ -3745,6 +3747,7 @@ function openComposer(){
           out.textContent='Staging upload PASS · mediaId '+uploaded.mediaId+' · bucket '+uploaded.bucket
             +' · path '+uploaded.path+' · '+uploaded.mime+' · '+uploaded.size+' bytes · sha256 '+uploaded.sha256
             +' · status '+uploaded.status+' · No post was created, published or scheduled.';
+          const note=$c('cmp-media-note'); if(note) note.textContent='Uploaded to private staging bucket '+uploaded.bucket+' · mediaId '+uploaded.mediaId+' · not published or scheduled.';
         }catch(e){ out.textContent='Staging upload FAIL: '+e.message+' · No post was created.'; }
       };
       if(drop){
