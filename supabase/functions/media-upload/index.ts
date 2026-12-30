@@ -5,7 +5,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const BUCKET = "edos-staging-media";
 const MAX_BYTES = 25 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"]);
-const cors = {"Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS"};
+function corsHeaders(origin: string | null): HeadersInit {
+  const allowed = (Deno.env.get("EDOS_ALLOWED_ORIGIN") || "").trim();
+  const headers: Record<string,string> = {
+    "Vary":"Origin",
+    "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-media-mime, x-media-filename",
+    "Access-Control-Allow-Methods":"POST, OPTIONS"
+  };
+  if (origin && allowed && origin === allowed) headers["Access-Control-Allow-Origin"] = allowed;
+  return headers;
+}
+function originAllowed(origin: string | null): boolean {
+  const allowed = (Deno.env.get("EDOS_ALLOWED_ORIGIN") || "").trim();
+  return !!origin && !!allowed && origin === allowed;
+}
 
 function signature(bytes: Uint8Array, mime: string): boolean {
   const b = [...bytes.slice(0,16)];
@@ -22,7 +35,10 @@ function cleanName(value: string): string {
   return name || "asset";
 }
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok",{headers:cors});
+  const origin = req.headers.get("Origin");
+  const cors = corsHeaders(origin);
+  if (!originAllowed(origin)) return Response.json({error:"Origin not allowed"},{status:403,headers:cors});
+  if (req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
   if (req.method !== "POST") return Response.json({error:"POST required"},{status:405,headers:cors});
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return Response.json({error:"Authentication required"},{status:401,headers:cors});
