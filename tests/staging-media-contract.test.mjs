@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const migration=readFileSync("supabase/migrations/20261230000100_edos_staging_media_bucket.sql","utf8");
+const fn=readFileSync("supabase/functions/media-upload/index.ts","utf8");
+const docs=readFileSync("docs/STAGING_MEDIA_INFRASTRUCTURE.md","utf8");
+const config=readFileSync("src/config.js","utf8");
+assert.match(migration,/public = false/,"staging bucket is private");
+assert.match(migration,/26214400/,"staging bucket has a 25 MiB cap");
+assert.match(migration,/auth\.uid\(\)::text/,"object access is scoped to authenticated user folder");
+assert.match(fn,/supabase\.auth\.getUser\(\)/,"upload function verifies caller identity");
+assert.match(fn,/signature\(bytes,mime\)/,"upload validates byte signature against MIME");
+assert.match(fn,/upsert:false/,"upload refuses object overwrite");
+assert.match(fn,/MAX_BYTES/,"upload has server-side size cap");
+assert.match(fn,/storage\.from\(BUCKET\)\.upload/,"upload writes to private staging bucket");
+assert.match(config,/storageBucket:null,storageEnabled:false/,"production browser storage remains disabled");
+assert.match(docs,/not deployed/,"documentation accurately marks staging infrastructure as not deployed");
+assert.match(docs,/No service-role key is used/,"function design excludes service-role credentials");
+console.log("staging-media-contract.test.mjs PASS");
