@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+assert.match(app, /loadMediaLibrary/, 'media library loader present');
+assert.match(app, /live-media/, 'media library section present');
+assert.match(app, /previewUrl\(\{mediaId:id/, 'library preview uses signed previewUrl');
+assert.match(app, /data-lib-replace/, 'replace control present');
+assert.match(app, /data-lib-delete/, 'delete control present');
+assert.match(app, /Delete blocked/, 'delete reference guard present');
+assert.match(app, /cmp-library/, 'composer library selection present');
+assert.match(app, /selectedLibraryId/, 'composer library binding present');
+assert.match(app, /lib-retry/, 'upload retry present');
+assert.doesNotMatch(app, /service[_-]?role/i, 'no service role in client');
+console.log('media-studio contract ok');

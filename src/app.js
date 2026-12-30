@@ -711,7 +711,7 @@ const screens = {
       <button id="batch-clear">Clear</button>
       <button id="batch-review">Review &amp; approve</button></div>`,
   more: () => `<h1>More engines</h1>
-    <p class="toolbar jump">${actionBar([['#more-receipts','Receipts'],['#more-calendar','Schedule'],['#more-login','Login'],['#more-prompts','Prompts'],['#more-feed','Feed In'],['#live-drive','Drive'],['#live-gates','Gates'],['#more-engines','Engines']].map(([t,l])=>`<button data-jump="${t}">${l}</button>`),
+    <p class="toolbar jump">${actionBar([['#more-receipts','Receipts'],['#more-calendar','Schedule'],['#more-login','Login'],['#more-prompts','Prompts'],['#more-feed','Feed In'],['#live-media','Media'],['#live-drive','Drive'],['#live-gates','Gates'],['#more-engines','Engines']].map(([t,l])=>`<button data-jump="${t}">${l}</button>`),
       {label:'Jump to section'})}</p>
     <section class="row" id="more-receipts"><strong>Receipt loop — post → permalink → lead → cash</strong><br>
     <div id="live-receipts">${skeleton(1)}</div>
@@ -728,7 +728,7 @@ const screens = {
     <small>Continue with Google using your owner email. Signup stays disabled;
     magic link / password remain as fallback — no keys to paste.</small>
     <div id="auth-box">${skeleton(1)}</div></section>
-    <div id="live-connectors"></div><div id="live-mailbox"></div><div id="live-drive"></div><div id="live-gates"></div>
+    <div id="live-media"></div><div id="live-connectors"></div><div id="live-mailbox"></div><div id="live-drive"></div><div id="live-gates"></div>
     <section class="row" id="more-prompts"><strong>Prompt Library — 100 Muse prompts</strong><br>
     <small>Plan · Design · Spark conversations · Turn followers into buyers. Month 1: parts 1–3 lead, no selling; part 4 offers Month 2–3. Tap a prompt: copy it, or send it as an agent brief — output lands in Approvals, exact-text gate, auto-send OFF.</small><br>
     <label>Division <select id="prompt-div">${EDOS.divisions.map(d=>`<option>${esc(d)}</option>`).join('')}</select></label>
@@ -1984,7 +1984,112 @@ function renderDrive(){
 }
 
 /* ---------- more: connectors/mailbox/drive/calendar/gates ---------- */
+
+/* ---------- Media Studio: private library, signed preview, replace/delete ----------
+   Owner JWT + RLS only. Signed URLs live 60s, never persisted. Delete is
+   blocked while any pipeline post references the asset. Replace uploads a
+   new asset, repoints awaiting posts, then soft-deletes the old metadata;
+   the old object is removed only after repoint succeeds. */
+async function loadMediaLibrary(){
+  const box=$('#live-media'); if(!box) return;
+  if(!sbToken()){ box.innerHTML='<h2>Media Library (private)</h2><div class="empty">Login to manage private media. Nothing is public.</div>'; return; }
+  let assets=[];
+  try{ assets=await sbFetch('/rest/v1/media_assets?select=id,kind,original_filename,mime_type,size_bytes,upload_status,qa_score,qa_passed,sha256,created_at,parent_asset_id&upload_status=neq.deleted&order=id.desc&limit=100'); }
+  catch(e){ box.innerHTML='<h2>Media Library (private)</h2><div class="empty">Media load failed: '+esc(e.message)+'</div>'; return; }
+  const fmtSize=n=>n?((n/1048576)>=1?(n/1048576).toFixed(2)+' MB':Math.round(n/1024)+' KB'):'—';
+  box.innerHTML='<h2>Media Library (private)</h2>'
+    +'<div class="media-drop" id="lib-drop" role="group" aria-label="Media library upload drop zone">'
+    +'<label class="media-pick">Upload image or video <input id="lib-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label>'
+    +'<span class="media-drop-hint">or drag a file here · private bucket · max 25 MB</span>'
+    +'<p id="lib-upload-status" aria-live="polite"></p>'
+    +'<p><button type="button" id="lib-retry" hidden>Retry upload</button></p></div>'
+    +(assets.length?assets.map(a=>'<section class="row media-card" data-media-card="'+a.id+'">'
+      +'<strong>'+esc(a.original_filename||('Media '+a.id))+'</strong> '
+      +'<span class="pill navy">'+esc(a.kind||'media')+'</span> '
+      +'<span class="pill '+(a.upload_status==='uploaded'?'ok':'')+'">'+esc(a.upload_status||'')+'</span> '
+      +(a.qa_passed?'<span class="pill ok">QA passed'+(a.qa_score!=null?' '+a.qa_score:'')+'</span>':'<span class="pill">QA pending</span>')
+      +'<br><small>mediaId '+a.id+' · '+esc(a.mime_type||'')+' · '+fmtSize(a.size_bytes)
+      +(a.parent_asset_id?' · derivative of '+a.parent_asset_id:'')
+      +' · sha256 '+esc(String(a.sha256||'').slice(0,12))+'…</small>'
+      +'<div class="media-preview-slot" id="lib-preview-'+a.id+'" aria-live="polite"></div>'
+      +'<p><button type="button" data-lib-preview="'+a.id+'">Preview (60s signed)</button> '
+      +'<label class="media-pick">Replace <input type="file" data-lib-replace="'+a.id+'" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label> '
+      +'<button type="button" data-lib-delete="'+a.id+'">Delete</button></p>'
+      +'<p id="lib-status-'+a.id+'" aria-live="polite"></p></section>').join('')
+      :'<div class="empty">No private media yet. Upload the first asset above.</div>');
+  const status=$('#lib-upload-status'), retry=$('#lib-retry');
+  let lastFile=null;
+  async function doUpload(file){
+    if(!file) return; lastFile=file;
+    const v=window.EDOS_MEDIA_ASSETS?.validateFile(file);
+    if(!v?.ok){ status.textContent=v?.reason||'Media validation unavailable.'; return; }
+    status.textContent='Uploading '+file.name+' ('+fmtSize(file.size)+') to private staging bucket…';
+    retry.hidden=true;
+    try{
+      const up=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
+      status.textContent='Uploaded ✓ mediaId '+up.mediaId+' · '+up.mime+' · '+up.size+' bytes · status '+up.status;
+      toast('Media uploaded to private library ✓ mediaId '+up.mediaId);
+      await loadMediaLibrary();
+    }catch(e){ status.textContent='Upload failed: '+e.message+' — file kept for retry, no metadata created by this attempt.';
+      retry.hidden=false; }
+  }
+  const libFile=$('#lib-file'); if(libFile) libFile.onchange=()=>doUpload(libFile.files?.[0]);
+  if(retry) retry.onclick=()=>doUpload(lastFile);
+  const drop=$('#lib-drop');
+  if(drop){ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragover');});
+    drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-dragover');});
+    drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragover');doUpload(e.dataTransfer?.files?.[0]);}); }
+  box.querySelectorAll('[data-lib-preview]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.libPreview, slot=$('#lib-preview-'+id), st=$('#lib-status-'+id);
+    slot.innerHTML='<small>Issuing 60-second signed preview…</small>';
+    try{
+      const p=await window.EDOS_MEDIA_ASSETS.previewUrl({mediaId:id,accessToken:sbToken(),config:window.EDOS_CONFIG});
+      const isVideo=String(p.mime||'').startsWith('video/');
+      slot.innerHTML=(isVideo
+        ? '<video class="media-live-preview" controls playsinline preload="metadata" src="'+esc(p.url)+'"></video>'
+        : '<img class="media-live-preview" alt="Private media preview" src="'+esc(p.url)+'">')
+        +'<br><small>Signed preview expires in 60 seconds. Tap Preview again to refresh.</small>';
+      st.textContent='Private preview issued ✓ expires in 60s';
+    }catch(e){ slot.innerHTML=''; st.textContent='Preview failed: '+e.message; }
+  });
+  box.querySelectorAll('[data-lib-replace]').forEach(inp=>inp.onchange=async()=>{
+    const oldId=inp.dataset.libReplace, file=inp.files?.[0], st=$('#lib-status-'+oldId);
+    if(!file) return;
+    st.textContent='Uploading replacement…';
+    try{
+      const up=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
+      await sbFetch('/rest/v1/pipeline_posts?media_id=eq.'+oldId+'&status=eq.awaiting',
+        {method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:up.mediaId})});
+      await sbFetch('/rest/v1/media_assets?id=eq.'+oldId,
+        {method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({upload_status:'deleted'})});
+      st.textContent='Replaced ✓ new mediaId '+up.mediaId+'; awaiting posts repointed; old asset soft-deleted.';
+      toast('Media replaced ✓ new mediaId '+up.mediaId);
+      await loadMediaLibrary();
+    }catch(e){ st.textContent='Replace failed: '+e.message+' — original asset unchanged.'; }
+  });
+  box.querySelectorAll('[data-lib-delete]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.libDelete, st=$('#lib-status-'+id);
+    st.textContent='Checking references…';
+    try{
+      const refs=await sbFetch('/rest/v1/pipeline_posts?media_id=eq.'+id+'&select=id,status&limit=50');
+      if(refs.length){ st.textContent='Delete blocked: '+refs.length+' pipeline post(s) reference mediaId '+id+'. Replace or unbind first.'; return; }
+      const [asset]=await sbFetch('/rest/v1/media_assets?id=eq.'+id+'&select=id,storage_bucket,storage_path');
+      if(!asset){ st.textContent='Asset not found or not accessible.'; return; }
+      await sbFetch('/rest/v1/media_assets?id=eq.'+id,
+        {method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({upload_status:'deleted'})});
+      const del=await fetch(SB_URL+'/storage/v1/object/'+asset.storage_bucket,{method:'DELETE',
+        headers:{apikey:sbKey(),Authorization:'Bearer '+sbToken(),'Content-Type':'application/json'},
+        body:JSON.stringify({prefixes:[asset.storage_path]})});
+      if(!del.ok) throw new Error('Storage delete failed ('+del.status+'); metadata soft-deleted, object cleanup required.');
+      await sbFetch('/rest/v1/media_assets?id=eq.'+id,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+      toast('Media deleted ✓ mediaId '+id);
+      await loadMediaLibrary();
+    }catch(e){ st.textContent='Delete failed: '+e.message; }
+  });
+}
+
 async function loadMore(){
+  loadMediaLibrary();
   const rows=await sbFetch('/rest/v1/connector_health?select=name,status,job,evidence&order=name');
   if($('#live-connectors')) $('#live-connectors').innerHTML='<h2>Connector health (live)</h2>'
     +`<div class="table-wrap"><table class="scan-table"><thead><tr><th scope="col">Status</th>
@@ -3389,6 +3494,7 @@ function openComposer(){
          <button type="button" id="cmp-media-reset">Reset crop</button>
          <button type="button" id="cmp-media-remove">Remove media</button>
        </div>
+       <label>or choose from private Media Library <select id="cmp-library"><option value="">— none —</option></select></label>
        <label>or hosted media URL (HTTPS) <input id="cmp-link" type="url" placeholder="https://…"></label>
        <span id="cmp-media-note" aria-live="polite"></span>
        <p><button type="button" class="tool" id="cmp-upload-test">Controlled staging upload test — no post created</button></p>
@@ -3550,7 +3656,7 @@ function openComposer(){
     </div>`,
   sh=>{
     const $c=id=>sh.querySelector('#'+id);
-    let bg=draft.bg||COMPOSER_BG[0][1], slugTouched=false, selectedMedia=null, mediaObjectUrl=null, mediaCrop={zoom:100,x:50,y:50};
+    let bg=draft.bg||COMPOSER_BG[0][1], slugTouched=false, selectedMedia=null, mediaObjectUrl=null, mediaCrop={zoom:100,x:50,y:50}, selectedLibraryId=null;
     const dest=()=>CREATE_GROUPS.find(g=>g.id===selGroup).destinations.find(d=>d.id===selId);
     const channelId=()=>liveIds[selId]||selId;
     const val=id=>$c(id)?$c(id).value.trim():'';
@@ -3733,6 +3839,23 @@ function openComposer(){
         draw();
       }
       if(fileInput) fileInput.onchange=()=>chooseLocalMedia(fileInput.files?.[0]);
+      const libSel=$c('cmp-library');
+      if(libSel&&sbToken()) sbFetch('/rest/v1/media_assets?select=id,original_filename,kind,mime_type&upload_status=eq.uploaded&order=id.desc&limit=100')
+        .then(rows=>{ rows.forEach(a=>{ const o=document.createElement('option'); o.value=a.id;
+          o.textContent='mediaId '+a.id+' · '+(a.original_filename||a.kind||'media'); libSel.appendChild(o); }); })
+        .catch(()=>{});
+      if(libSel) libSel.onchange=async()=>{ selectedLibraryId=libSel.value||null;
+        const note=$c('cmp-media-note');
+        if(!selectedLibraryId){ if(note)note.textContent=''; return; }
+        if(note) note.textContent='Library mediaId '+selectedLibraryId+' selected — issuing private preview…';
+        try{ const p=await window.EDOS_MEDIA_ASSETS.previewUrl({mediaId:selectedLibraryId,accessToken:sbToken(),config:window.EDOS_CONFIG});
+          const wb=$c('cmp-media-workbench');
+          if(wb) wb.innerHTML=(String(p.mime||'').startsWith('video/')
+            ? '<video class="media-live-preview" controls playsinline preload="metadata" src="'+esc(p.url)+'"></video>'
+            : '<img class="media-live-preview" alt="Library media private preview" src="'+esc(p.url)+'">')
+            +'<small>Library mediaId '+selectedLibraryId+' · signed preview 60s · will attach on submit</small>';
+          if(note) note.textContent='Library mediaId '+selectedLibraryId+' selected ✓ private preview issued (60s).';
+        }catch(e){ if(note) note.textContent='Library preview failed: '+e.message; } };
       if($c('cmp-upload-test')) $c('cmp-upload-test').onclick=async()=>{
         const out=$c('cmp-upload-test-out'); const file=selectedMedia||fileInput?.files?.[0];
         const cfg=window.EDOS_CONFIG||{};
@@ -3865,7 +3988,8 @@ function openComposer(){
           msg.innerHTML='<span class="pill bad">Duplicate held out</span> Same exact text already exists for this destination — never re-import.';
           $c('cmp-send').disabled=false; return; }
         let mediaId=null, mediaNote='';
-        if(file){
+        if(!file&&!link&&selectedLibraryId){ mediaId=Number(selectedLibraryId); mediaNote=' Library media attached, QA pending.'; }
+        else if(file){
           const uploaded=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
           mediaId=uploaded.mediaId; mediaNote=' Media uploaded first and attached, QA pending.';
         }else if(link){
