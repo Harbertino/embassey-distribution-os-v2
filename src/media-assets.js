@@ -1,5 +1,4 @@
-// Secure media asset primitives. Upload remains disabled until a private
-// Supabase Storage bucket and matching RLS policies are provisioned and audited.
+// Secure media asset primitives. Private uploads and short-lived owner previews.
 (function(root){
   'use strict';
   const MAX_BYTES=25*1024*1024;
@@ -20,13 +19,16 @@
     if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(id||''))) throw new Error('A valid unique asset identifier is required.');
     return String(userId)+'/'+String(id)+'/'+safeFilename(fileName);
   }
+  function endpoint(config,name){
+    const base=String(config?.supabaseUrl||'').replace(/\\/$/,'');
+    if(!/^https:\\/\\//.test(base)) throw new Error('Supabase HTTPS endpoint is not configured.');
+    return base+'/functions/v1/'+name;
+  }
   async function upload({file,accessToken,config,fetchImpl=fetch}){
     const check=validateFile(file); if(!check.ok) throw new Error(check.reason);
     if(config?.storageEnabled!==true) throw new Error('Secure media upload is disabled until staging end-to-end verification is approved.');
     if(!accessToken) throw new Error('Authenticated session required for media upload.');
-    const base=String(config?.supabaseUrl||'').replace(/\/$/,'');
-    if(!/^https:\/\//.test(base)) throw new Error('Supabase HTTPS endpoint is not configured.');
-    const response=await fetchImpl(base+'/functions/v1/media-upload',{
+    const response=await fetchImpl(endpoint(config,'media-upload'),{
       method:'POST',headers:{apikey:String(config.publishableKey||''),Authorization:'Bearer '+accessToken,
         'x-media-mime':check.mime,'x-media-filename':safeFilename(file.name)},body:file
     });
@@ -37,5 +39,23 @@
     return {mediaId:payload.mediaId,bucket:payload.bucket,path:payload.path,kind:check.kind,
       mime:payload.mime,size:payload.size,sha256:payload.sha256,status:payload.status};
   }
-  root.EDOS_MEDIA_ASSETS=Object.freeze({MAX_BYTES,MIME,validateFile,safeFilename,objectPath,upload});
+  async function previewUrl({mediaId,accessToken,config,fetchImpl=fetch}){
+    if(!accessToken) throw new Error('Authenticated session required for media preview.');
+    const id=String(mediaId??'').trim();
+    if(!/^[0-9]{1,20}$/.test(id)) throw new Error('A valid media ID is required.');
+    const response=await fetchImpl(endpoint(config,'media-preview-url'),{
+      method:'POST',headers:{apikey:String(config?.publishableKey||''),Authorization:'Bearer '+accessToken,
+        'Content-Type':'application/json'},body:JSON.stringify({mediaId:id})
+    });
+    let payload={}; try{payload=await response.json();}catch{}
+    if(!response.ok) throw new Error(payload.error||('Authenticated media preview failed ('+response.status+').'));
+    const base=String(config?.supabaseUrl||'').replace(/\\/$/,'');
+    let parsed;
+    try{parsed=new URL(payload.url);}catch{throw new Error('Preview response did not contain a valid URL.');}
+    if(parsed.protocol!=='https:'||parsed.origin!==base||!parsed.pathname.includes('/storage/v1/object/sign/'))
+      throw new Error('Preview URL failed the private Storage endpoint check.');
+    if(Number(payload.expiresIn)!==60) throw new Error('Preview URL expiry did not match the 60-second contract.');
+    return {mediaId:payload.mediaId,url:payload.url,expiresIn:60,mime:payload.mime};
+  }
+  root.EDOS_MEDIA_ASSETS=Object.freeze({MAX_BYTES,MIME,validateFile,safeFilename,objectPath,upload,previewUrl});
 })(typeof window!=='undefined'?window:globalThis);
