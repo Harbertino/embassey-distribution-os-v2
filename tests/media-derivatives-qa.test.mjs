@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const mig = readFileSync(new URL('../supabase/migrations/20261230000200_media_derivatives_qa_binding.sql', import.meta.url), 'utf8');
+for (const a of ['4:5','9:16','16:9','4:3']) assert.ok(app.includes(a), 'aspect '+a);
+assert.match(app, /data-lib-derive/, 'derivative control');
+assert.match(app, /parent_asset_id:Number\(id\)/, 'child linked to parent');
+assert.match(app, /transform:\{aspect/, 'transform metadata stored');
+assert.match(app, /focal_x:fx/, 'focal point stored');
+assert.match(app, /qa_status:status/, 'QA state persisted');
+assert.match(app, /QA pass requires score/, 'QA pass gate');
+assert.match(app, /approved_media_sha256:boundSha/, 'approval binds sha256');
+assert.match(app, /approved_media_id:boundMediaId/, 'approval binds media_id');
+assert.match(mig, /qa_status in \('pending','passed','parked'\)/, 'qa states constraint');
+assert.match(mig, /Rollback/, 'rollback documented');
+console.log('media derivatives + QA binding contract ok');

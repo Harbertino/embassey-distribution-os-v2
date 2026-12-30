@@ -1576,7 +1576,7 @@ function chiefCardHTML(p,a){
 /* ---------- approvals: batch-25 select, review sheet, undo ---------- */
 let approvalRows=[];
 async function loadApprovals(){
-  approvalRows=await sbFetch('/rest/v1/pipeline_posts?status=eq.awaiting&select=id,channel_id,title,body,format,originator,media_id,media_waiver,target_at,external_ref&order=id&limit=25');
+  approvalRows=await sbFetch('/rest/v1/pipeline_posts?status=eq.awaiting&select=id,channel_id,title,body,format,originator,media_id,media_waiver,approved_media_id,approved_media_sha256,target_at,external_ref&order=id&limit=25');
   const mediaIds=[...new Set(approvalRows.map(p=>p.media_id).filter(Boolean))];
   if(mediaIds.length){ try{
     const assets=await sbFetch('/rest/v1/media_assets?id=in.('+mediaIds.join(',')+')&select=id,kind,storage_path,hook,qa_score,qa_passed');
@@ -1584,6 +1584,7 @@ async function loadApprovals(){
     approvalRows.forEach(p=>{ if(p.media_id&&byId.has(p.media_id)) p.media_asset=byId.get(p.media_id); });
   }catch{} }
   const el=$('#live-approvals');
+  const badge=$('#appr-count'); if(badge) badge.textContent='('+approvalRows.length+')';
   const needsMedia=approvalRows.filter(p=>!p.media_id&&!p.media_waiver);
   const promptStored=needsMedia.filter(p=>mediaStateOf(p)==='prompt-stored-qa-pending').length;
   const assessed=approvalRows.map(p=>({p,a:chiefAssess(p,{peers:approvalRows,validation:validateGenerated(p)})}));
@@ -1774,9 +1775,15 @@ function openReview(){
         confirmBtn.disabled=true; msg.textContent='Approving eligible items independently…';
         const done=[], failed=[];
         for(const p of readyRows){ try{
+            let boundMediaId=null,boundSha=null;
+            if(p.media_id){ const [ma]=await sbFetch('/rest/v1/media_assets?id=eq.'+p.media_id+'&select=id,sha256,qa_status');
+              if(!ma) throw new Error('Attached media not found — approval blocked.');
+              boundMediaId=ma.id; boundSha=ma.sha256; }
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,{method:'PATCH',
               headers:{Prefer:'return=minimal'},
               body:JSON.stringify({status:'approved',approved_exact_text:p.body,
+                approved_media_id:boundMediaId,approved_media_sha256:boundSha,
+                approved_at:new Date().toISOString(),approved_by:session()?.user?.email||'owner',
                 media_waiver:!!p.media_waiver||state.waivers.has(p.id)})});
             done.push(p);
           }catch(e){ failed.push(p.title+': '+friendly(e)); } }
@@ -1803,7 +1810,7 @@ function showUndo(done){
   t.querySelector('#undo-approve').onclick=async()=>{
     for(const p of done){ try{ await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,
       {method:'PATCH',headers:{Prefer:'return=minimal'},
-       body:JSON.stringify({status:'awaiting',approved_exact_text:null})}); }catch{} }
+       body:JSON.stringify({status:'awaiting',approved_exact_text:null,approved_media_id:null,approved_media_sha256:null,approved_at:null,approved_by:null})}); }catch{} }
     t.remove(); toast('Approval undone — back to awaiting');
     if(current==='approvals') render('approvals',{fromHistory:true,replace:true}); };
   setTimeout(()=>t.remove(),15000);
@@ -2019,7 +2026,7 @@ async function loadMediaLibrary(){
           body:JSON.stringify({prefixes:[d.storage_path]})});
         if(del.ok) await sbFetch('/rest/v1/media_assets?id=eq.'+d.id,{method:'DELETE',headers:{Prefer:'return=minimal'}});
       } }catch{}
-    assets=await sbFetch('/rest/v1/media_assets?select=id,kind,original_filename,mime_type,size_bytes,upload_status,qa_score,qa_passed,sha256,created_at,parent_asset_id&upload_status=neq.deleted&order=id.desc&limit=100'); }
+    assets=await sbFetch('/rest/v1/media_assets?select=id,kind,original_filename,mime_type,size_bytes,upload_status,qa_score,qa_passed,qa_status,qa_reviewer,qa_at,transform,focal_x,focal_y,width_px,height_px,sha256,created_at,parent_asset_id&upload_status=neq.deleted&order=id.desc&limit=100'); }
   catch(e){ box.innerHTML='<h2>Media Library (private)</h2><div class="empty">Media load failed: '+esc(e.message)+'</div>'; return; }
   const fmtSize=n=>n?((n/1048576)>=1?(n/1048576).toFixed(2)+' MB':Math.round(n/1024)+' KB'):'—';
   box.innerHTML='<h2>Media Library (private)</h2>'
@@ -2032,7 +2039,7 @@ async function loadMediaLibrary(){
       +'<strong>'+esc(a.original_filename||('Media '+a.id))+'</strong> '
       +'<span class="pill navy">'+esc(a.kind||'media')+'</span> '
       +'<span class="pill '+(a.upload_status==='uploaded'?'ok':'')+'">'+esc(a.upload_status||'')+'</span> '
-      +(a.qa_passed?'<span class="pill ok">QA passed'+(a.qa_score!=null?' '+a.qa_score:'')+'</span>':'<span class="pill">QA pending</span>')
+      +(a.qa_status==='passed'?'<span class="pill ok">QA passed'+(a.qa_score!=null?' '+a.qa_score:'')+'</span>':a.qa_status==='parked'?'<span class="pill bad">QA parked'+(a.qa_score!=null?' '+a.qa_score:'')+'</span>':'<span class="pill">QA pending</span>')
       +'<br><small>mediaId '+a.id+' · '+esc(a.mime_type||'')+' · '+fmtSize(a.size_bytes)
       +(a.parent_asset_id?' · derivative of '+a.parent_asset_id:'')
       +' · sha256 '+esc(String(a.sha256||'').slice(0,12))+'…</small>'
@@ -2040,6 +2047,16 @@ async function loadMediaLibrary(){
       +'<p><button type="button" data-lib-preview="'+a.id+'">Preview (60s signed)</button> '
       +'<label class="media-pick">Replace <input type="file" data-lib-replace="'+a.id+'" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label> '
       +'<button type="button" data-lib-delete="'+a.id+'">Delete</button></p>'
+      +(String(a.mime_type||'').startsWith('image/')
+        ? '<p><label>Derivative aspect <select data-lib-aspect="'+a.id+'"><option>4:5</option><option>9:16</option><option>16:9</option><option>4:3</option></select></label> '
+          +'<label>Focal X <input type="number" min="0" max="100" value="50" data-lib-fx="'+a.id+'"></label> '
+          +'<label>Focal Y <input type="number" min="0" max="100" value="50" data-lib-fy="'+a.id+'"></label> '
+          +'<button type="button" data-lib-derive="'+a.id+'">Create persistent derivative</button></p>' : '')
+      +'<p><label>QA score <input type="number" min="0" max="100" value="'+(a.qa_score??'')+'" data-lib-qascore="'+a.id+'"></label> '
+      +'<button type="button" data-lib-qa="passed" data-lib-qaid="'+a.id+'">QA pass</button> '
+      +'<button type="button" data-lib-qa="parked" data-lib-qaid="'+a.id+'">QA park</button> '
+      +'<button type="button" data-lib-qa="pending" data-lib-qaid="'+a.id+'">QA pending</button>'
+      +(a.qa_reviewer?' <small>by '+esc(a.qa_reviewer)+(a.qa_at?' · '+esc(String(a.qa_at).slice(0,16).replace('T',' ')):'')+'</small>':'')+'</p>'
       +'<p id="lib-status-'+a.id+'" aria-live="polite"></p></section>').join('')
       :'<div class="empty">No private media yet. Upload the first asset above.</div>');
   const status=$('#lib-upload-status'), retry=$('#lib-retry');
@@ -2120,6 +2137,48 @@ async function loadMediaLibrary(){
       toast('Media deleted ✓ mediaId '+id);
       await loadMediaLibrary();
     }catch(e){ st.textContent='Delete failed: '+e.message; }
+  });
+  box.querySelectorAll('[data-lib-derive]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.libDerive, st=$('#lib-status-'+id);
+    const aspect=box.querySelector('[data-lib-aspect="'+id+'"]').value;
+    const fx=Math.min(100,Math.max(0,Number(box.querySelector('[data-lib-fx="'+id+'"]').value)||50));
+    const fy=Math.min(100,Math.max(0,Number(box.querySelector('[data-lib-fy="'+id+'"]').value)||50));
+    st.textContent='Creating persistent '+aspect+' derivative of mediaId '+id+'…';
+    try{
+      const pv=await window.EDOS_MEDIA_ASSETS.previewUrl({mediaId:id,accessToken:sbToken(),config:window.EDOS_CONFIG});
+      const img=new Image(); img.crossOrigin='anonymous';
+      await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('Source image could not be loaded for cropping.'));img.src=pv.url;});
+      const [aw,ah]=aspect.split(':').map(Number), target=aw/ah;
+      let sw=img.naturalWidth, sh=img.naturalHeight;
+      if(sw/sh>target) sw=Math.round(sh*target); else sh=Math.round(sw/target);
+      const sx=Math.round((img.naturalWidth-sw)*fx/100), sy=Math.round((img.naturalHeight-sh)*fy/100);
+      const outW=Math.min(1080,sw), outH=Math.round(outW/target);
+      const canvas=document.createElement('canvas'); canvas.width=outW; canvas.height=outH;
+      canvas.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,outW,outH);
+      const blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',0.9));
+      if(!blob) throw new Error('Derivative render failed.');
+      const file=new File([blob],'derivative-'+id+'-'+aspect.replace(':','x')+'.jpg',{type:'image/jpeg'});
+      const up=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
+      await sbFetch('/rest/v1/media_assets?id=eq.'+up.mediaId,{method:'PATCH',headers:{Prefer:'return=minimal'},
+        body:JSON.stringify({parent_asset_id:Number(id),width_px:outW,height_px:outH,focal_x:fx,focal_y:fy,
+          qa_status:'pending',transform:{aspect,crop:{x:sx,y:sy,width:sw,height:sh},output:{width:outW,height:outH},focal:{x:fx,y:fy},source_media_id:Number(id)}})});
+      st.textContent='Derivative created ✓ child mediaId '+up.mediaId+' · '+aspect+' · '+outW+'x'+outH+' · parent '+id+' · original preserved';
+      toast('Persistent derivative created ✓ mediaId '+up.mediaId);
+      await loadMediaLibrary();
+    }catch(e){ st.textContent='Derivative failed: '+e.message+' — original preserved.'; }
+  });
+  box.querySelectorAll('[data-lib-qa]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.libQaid, status=b.dataset.libQa, st=$('#lib-status-'+id);
+    const scoreRaw=box.querySelector('[data-lib-qascore="'+id+'"]').value;
+    const score=scoreRaw===''?null:Math.min(100,Math.max(0,Number(scoreRaw)));
+    if(status==='passed'&&(score==null||score<95)){ st.textContent='QA pass requires score ≥95.'; return; }
+    try{
+      await sbFetch('/rest/v1/media_assets?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},
+        body:JSON.stringify({qa_status:status,qa_score:score,qa_passed:status==='passed',
+          qa_reviewer:session()?.user?.email||'owner',qa_at:new Date().toISOString()})});
+      toast('QA '+status+' ✓ mediaId '+id);
+      await loadMediaLibrary();
+    }catch(e){ st.textContent='QA update failed: '+e.message; }
   });
 }
 
