@@ -3756,7 +3756,7 @@ function openComposer(){
         selGroup=b.dataset.destOf; selId=b.dataset.dest;
         slugTouched=false; renderPicker(); $c('cmp-template').innerHTML=templateHTML(); bindTemplate(); });
     }
-    renderPicker(); bindTemplate();
+    renderPicker(); if(selGroup&&selId) bindTemplate();
     $c('cmp-draft').onclick=()=>{ saveDraft(); toast('Draft saved on this device ✓ — not inserted, nothing posted'); };
     $c('cmp-hold').onclick=()=>{ saveDraft(); closeSheet(); };
     /* Real channel ids where already wired in Supabase; honest canonical
