@@ -19,7 +19,7 @@ assert.ok(YT_WAR_ROOM.apiAudit.includes('401') && YT_WAR_ROOM.apiAudit.includes(
 assert.ok(YT_WAR_ROOM.baseline.includes('3 views') && YT_WAR_ROOM.baseline.includes('e83ifr-2aqk'));
 assert.ok(app.includes('youtubeWarRoomHTML()') && app.includes('No guarantee · no bots'));
 assert.ok(app.includes('33,334') || app.includes('perDay.toLocaleString'));
-assert.ok(sw.includes('v30-pwa-assets'));
+assert.ok(sw.includes('v31-creative-studio'));
 assert.ok(YT_WAR_ROOM.cadence.join(' ').includes('2 Shorts/day'));
 assert.ok(YT_WAR_ROOM.killScale.join(' ').includes('<40%'));
 assert.ok(YT_WAR_ROOM.receipt.includes('surface=Website PWA') && YT_WAR_ROOM.receipt.includes('next gate'));
