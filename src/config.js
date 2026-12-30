@@ -1,2 +1,2 @@
-// Public-safe Supabase publishable/anon key (RLS-protected). Never a service-role/secret key.
-window.EDOS_CONFIG={supabaseUrl:'https://hpyxxiwhcxjtbgojsiqt.supabase.co',storageBucket:null,storageEnabled:false,publishableKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhweXh4aXdoY3hqdGJnb2pzaXF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NTcwNzksImV4cCI6MjExNDAzMzA3OX0.myYKD3ynUs91Cb1tTYqUJLYk0XAiRDzJH62aeiWqJjw'};
+// Staging-only public Supabase key. RLS remains the authorization boundary.
+window.EDOS_CONFIG={supabaseUrl:'https://qfwicxhrqrenuxfquxbj.supabase.co',storageBucket:'edos-staging-media',storageEnabled:false,publishableKey:'sb_publishable_-TLoC-y2H7STZXozKdiB0A_VBGGM3C8'};
