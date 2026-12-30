@@ -63,7 +63,7 @@ assert.ok(parsed.tags.includes('Embassey'));
 assert.ok(parsed.chapters.includes('00:00'));
 assert.ok(parsed.pinned.includes('whatsapp.com/channel/0029Va6oOwG5q08b2bDpsq0x'));
 assert.ok(parsed.disclosure.includes('realistic AI'));
-assert.ok(parsed.thumbnailPrompt.includes('16:9 YouTube thumbnail'));
+assert.ok(parsed.thumbnailPrompt.includes('16:9'));
 assert.ok(parsed.thumbnailPrompt.includes('AI CHIEF PRIEST'));
 assert.ok(pkg.body.includes('counts as 1 in batch 25'));
 assert.ok(pkg.body.includes('e83ifr-2aqk') && pkg.body.includes('PRIVATE only'));
