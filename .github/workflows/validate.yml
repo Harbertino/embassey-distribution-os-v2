@@ -1,7 +1,7 @@
 name: Validate PWA and governance
 on:
   push:
-    branches: [main, 'audit/**']
+    branches: [main, 'audit/**', 'staging/**']
   pull_request:
     branches: [main]
 permissions:
