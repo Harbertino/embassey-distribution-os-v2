@@ -22,3 +22,8 @@ const trig = readFileSync(new URL('../supabase/migrations/20261230000300_approva
 assert.match(trig, /edos_pipeline_media_change/, 'media-change invalidation trigger');
 assert.match(trig, /edos_media_sha_change/, 'sha-change invalidation trigger');
 console.log('approval QA gate contract ok');
+const qaTrig = readFileSync(new URL('../supabase/migrations/20261230000500_qa_status_invalidation.sql', import.meta.url), 'utf8');
+assert.match(qaTrig, /old\.qa_status = 'passed' and new\.qa_status in \('pending','parked'\)/, 'QA downgrade trigger condition');
+assert.match(qaTrig, /approved_media_id=null, approved_media_sha256=null/, 'binding cleared on QA downgrade');
+assert.match(qaTrig, /Rollback/, 'rollback documented');
+console.log('qa-status invalidation contract ok');
