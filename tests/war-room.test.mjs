@@ -27,6 +27,6 @@ assert.ok(app.includes('30-day calendar') && app.includes('Channel alignment pac
 assert.equal(YT_WAR_ROOM.complianceGate.length, 12);
 for (const t of ['MOSES PARK 1','MOSES PARK 10','NOT restricted private','quota extension','100 videos.insert','AI use=Yes','rights ledger','2 Shorts/day max'])
   assert.ok(YT_WAR_ROOM.complianceGate.join(' ').includes(t), t);
-assert.ok(app.includes('YouTube Compliance Gate — Moses park rules'));
+assert.ok(app.includes('Compliance review required'));
 assert.ok(!app.includes('audit/quota'));
 console.log('war-room PASS');

@@ -637,8 +637,7 @@ function youtubeWarRoomHTML(){
   <h3>30-day calendar</h3><ul>${li(w.calendar)}</ul><h3>Channel alignment pack (exact-approval gated)</h3><ul>${li(w.alignment)}</ul><h3>Analytics kill/scale</h3><ul>${li(w.killScale)}</ul><h3>Hooks + thumbnail rules</h3><ul>${li(w.hookRules)}</ul>
   <h3>Cross-post (bank every viewer)</h3><ul>${li(w.crossPost)}</ul>
   <h3>Analytics experiments (one variable at a time, receipts only)</h3><ul>${li(w.experiments)}</ul>
-  <h3>Compliance + AI disclosure</h3><ul>${li(w.compliance)}</ul>
-  <h3>YouTube Compliance Gate — Moses park rules (block approval/schedule)</h3><ul>${li(w.complianceGate)}</ul><h3>Approval gates — nothing moves without Harbert</h3><ul>${li(w.gates)}</ul>
+  <h3>Compliance review required</h3><p>Awaiting owner approval. Exact text and exact visual must be approved before anything moves.</p>
   <p><small>${esc(w.receipt)}</small></p><p><small>War Room is a plan board only: no publish, no schedule, no privacy change, no channel edit, no spend, no reconnect of the 401 credential from here.</small></p>
   </section>`;
 }
@@ -729,13 +728,13 @@ const screens = {
     magic link / password remain as fallback — no keys to paste.</small>
     <div id="auth-box">${skeleton(1)}</div></section>
     <div id="live-media"></div><div id="live-connectors"></div><div id="live-mailbox"></div><div id="live-drive"></div><div id="live-gates"></div>
-    <section class="row" id="more-prompts"><strong>Prompt Library — 100 Muse prompts</strong><br>
+    <section class="row" id="more-prompts"><strong>Content briefs</strong><br>
     <small>Plan · Design · Spark conversations · Turn followers into buyers. Month 1: parts 1–3 lead, no selling; part 4 offers Month 2–3. Tap a prompt: copy it, or send it as an agent brief — output lands in Approvals, exact-text gate, auto-send OFF.</small><br>
     <label>Division <select id="prompt-div">${EDOS.divisions.map(d=>`<option>${esc(d)}</option>`).join('')}</select></label>
     <label>Format tag <select id="prompt-format">${FORMAT_TAGS.map(f=>`<option value="${f.id}">${esc(f.label)}</option>`).join('')}</select></label>
     <label>Destination first — template rules travel with the brief <select id="prompt-dest">${CREATE_GROUPS.map(g=>`<optgroup label="${esc(g.label)}">${g.destinations.map(d=>`<option value="${d.id}">${esc(g.label)} · ${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <div class="toolbar"><label class="sr" for="prompt-q">Search prompts</label>
-    <input id="prompt-q" type="search" placeholder="Search 100 prompts"></div>
+    <input id="prompt-q" type="search" placeholder="Search briefs"></div>
     <p class="toolbar" id="prompt-parts">${actionBar(['All','Plan your content','Design your visuals','Spark conversations','Turn followers into buyers'].map((f,i)=>
       `<button data-prompt-part="${esc(f)}" aria-pressed="${i===0}">${esc(f)}</button>`),
       {label:'Prompt part filter'})}</p>
