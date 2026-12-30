@@ -1560,6 +1560,7 @@ function chiefCardHTML(p,a){
       <strong>Creative gate:</strong> ${esc(a.creative.verdict)}${a.creative.expectedColour?' · neon division colour '+esc(a.creative.expectedColour[0])+' '+esc(a.creative.expectedColour[1]):''}<br>
       <strong>Relevance gate:</strong> ${esc(a.relevance.verdict)}${p.media_asset?' · media QA '+esc(p.media_asset.qa_score)+'/100 · '+esc(String(p.media_asset.storage_path||'').split('/').slice(-2).join('/')):''}
     </div>
+    ${p.media_id?`<div class="approval-media-slot" data-approval-media="${p.media_id}" aria-live="polite"><small>Loading actual attached media via secure signed preview…</small></div>`:''}
     <p class="chief-clamp">${esc(parseFbPackage(p.body)?parseFbPackage(p.body).main:parseYtPackage(p.body)?parseYtPackage(p.body).title+' \u2014 '+parseYtPackage(p.body).description:p.body)}</p>
     ${a.defects.length?`<small class="chief-defects"><strong>Defects:</strong> ${a.defects.map(esc).join(' ')}</small>`:'<small>No defects — twin checklist clean.</small>'}
     <details class="chief-checklist"><summary>Twin checklist \u00b7 score ${a.score}/100 \u00b7 reasons</summary>
@@ -1615,6 +1616,18 @@ async function loadApprovals(){
       ${lanes[lane].length?lanes[lane].map(x=>chiefCardHTML(x.p,x.a)).join(''):'<div class="empty">No posts in this lane. Honest empty.</div>'}
       </details>`).join('')
     + (approvalRows.length?'':'<div class="empty">No posts awaiting approval. Honest empty.</div>');
+  /* Actual attached-media preview: owner signed URL, 60s, never persisted.
+     Placeholder SVG remains only when no media is attached. */
+  el.querySelectorAll('[data-approval-media]').forEach(async slot=>{
+    const mediaId=slot.dataset.approvalMedia;
+    try{
+      const pv=await window.EDOS_MEDIA_ASSETS.previewUrl({mediaId,accessToken:sbToken(),config:window.EDOS_CONFIG});
+      slot.innerHTML=(String(pv.mime||'').startsWith('video/')
+        ? '<video class="media-live-preview" controls playsinline preload="metadata" src="'+esc(pv.url)+'"></video>'
+        : '<img class="media-live-preview" alt="Actual attached media for exact-visual approval" src="'+esc(pv.url)+'">')
+        +'<br><small>Actual attached media · mediaId '+esc(mediaId)+' · signed preview 60s · exact-visual approval</small>';
+    }catch(e){ slot.innerHTML='<small>Attached media preview failed: '+esc(e.message)+' — do not approve visual blind.</small>'; }
+  });
   const syncBar=()=>{ const bar=$('#batch-bar'); if(!bar)return;
     bar.hidden=state.selected.size===0;
     $('#batch-count').textContent=state.selected.size+' selected (max 25)'; };
@@ -1999,6 +2012,8 @@ async function loadMediaLibrary(){
        Storage object and metadata row removed with the owner session. */
     try{ const dead=await sbFetch('/rest/v1/media_assets?select=id,storage_bucket,storage_path&upload_status=eq.deleted&limit=50');
       for(const d of dead){ if(!d.storage_path) continue;
+        const refs=await sbFetch('/rest/v1/pipeline_posts?media_id=eq.'+d.id+'&select=id&limit=1').catch(()=>[{id:1}]);
+        if(refs.length) continue; /* referenced media is never swept */
         const del=await fetch(SB_URL+'/storage/v1/object/'+d.storage_bucket,{method:'DELETE',
           headers:{apikey:sbKey(),Authorization:'Bearer '+sbToken(),'Content-Type':'application/json'},
           body:JSON.stringify({prefixes:[d.storage_path]})});
@@ -2065,8 +2080,11 @@ async function loadMediaLibrary(){
   box.querySelectorAll('[data-lib-replace]').forEach(inp=>inp.onchange=async()=>{
     const oldId=inp.dataset.libReplace, file=inp.files?.[0], st=$('#lib-status-'+oldId);
     if(!file) return;
-    st.textContent='Uploading replacement…';
+    st.textContent='Checking references before replacement…';
     try{
+      const lockedRefs=await sbFetch('/rest/v1/pipeline_posts?media_id=eq.'+oldId+'&status=neq.awaiting&select=id,status&limit=50');
+      if(lockedRefs.length){ st.textContent='Replace blocked: '+lockedRefs.length+' approved/scheduled/other post(s) reference mediaId '+oldId+'. Approved or scheduled content is protected.'; return; }
+      st.textContent='Uploading replacement…';
       const [oldAsset]=await sbFetch('/rest/v1/media_assets?id=eq.'+oldId+'&select=id,storage_bucket,storage_path');
       const up=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
       await sbFetch('/rest/v1/pipeline_posts?media_id=eq.'+oldId+'&status=eq.awaiting',
