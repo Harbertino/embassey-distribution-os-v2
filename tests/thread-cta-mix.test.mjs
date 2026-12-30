@@ -140,7 +140,7 @@ assert.ok(app.includes('return fbPackagePreview(p);'), 'destinationPreview uses 
 assert.ok(app.includes('No first-comment CTA attached yet'), 'legacy labelled honestly');
 assert.ok(css.includes('.fb-comment.is-cta') && css.includes('.fb-comment.is-thread')
   && css.includes('.mix-table'), 'phase18 css present');
-assert.ok(sw.includes('v30-pwa-assets'), 'SW bumped');
+assert.ok(sw.includes('v31-creative-studio'), 'SW cache version matches current creative-studio release');
 
 // --- Generation briefs: destination + format + thread/CTA rules travel ---
 const brief = P.generationBrief({destinationId:'fb-academy', source:'test', format:'thread'});
