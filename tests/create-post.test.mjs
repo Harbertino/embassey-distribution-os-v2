@@ -56,9 +56,12 @@ for (const a of ['facebook', 'google', 'website', 'youtube', null])
     assert.ok(r === null || r === b, 'result is one group or none, never two');
     assert.equal(accordionSelect(a, b), b);
   }
-assert.ok(app.includes('openGroup=accordionNext(openGroup'), 'picker uses accordionNext');
-assert.ok(app.includes('openGroup=accordionSelect(openGroup,selGroup)'), 'select closes others');
-assert.ok(app.includes('aria-expanded="${openGroup===g.id}"'), 'aria-expanded tracks the one open group');
+assert.ok(app.includes("if(!selGroup) return"), 'platform-first step is rendered before destination selection');
+assert.ok(app.includes("data-dest-group"), 'platform cards select one platform');
+assert.ok(app.includes("data-back-platform"), 'destination step can return to platform selection');
+assert.ok(app.includes("data-change-destination"), 'selected destination can be changed');
+assert.ok(app.includes("if(!selGroup||!selId) return"), 'composer waits until destination is selected');
+assert.ok(app.includes("dest-selected-summary"), 'selected destination is collapsed to a summary');
 
 // Hard limits block; guidance warns but does not block.
 assert.equal(CREATE_LIMITS.facebook.hard, 63206);
