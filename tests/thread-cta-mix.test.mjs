@@ -3,6 +3,7 @@
 // Run: node tests/thread-cta-mix.test.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
+await import('../src/creative-registry.js');
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -193,14 +194,14 @@ assert.ok(app.includes('real receipts only') && app.includes('not recorded'),
 
 // --- Accompanying media with EVERY package (02:43 refinement) ---
 assert.ok(pkg.body.includes('ACCOMPANYING MEDIA'), 'FB package carries media section');
-assert.ok(parsed.mediaPrompt && parsed.mediaPrompt.includes('4:5 Facebook poster'));
+assert.ok(parsed.mediaPrompt && parsed.mediaPrompt.includes('4:5'));
 assert.ok(parsed.mediaPrompt.includes('badge-seated, never bare/raw'));
 assert.ok(parsed.altText && parsed.altText.includes('Oshodi, Lagos'));
-assert.equal(P.mediaSpecFor('facebook','thread','fb-academy').aspect, '4:5 Facebook poster');
-assert.equal(P.mediaSpecFor('google','post','gbp-energy').aspect, '4:3 Google photo');
-assert.equal(P.mediaSpecFor('website','post','web-dlpilot').aspect, '16:9 website hero');
-assert.equal(P.mediaSpecFor('facebook','reel-20s','fb-vibes-studio').aspect, '9:16 reel cover');
-assert.ok(P.mediaSpecFor('facebook','carousel','fb-academy').aspect.includes('carousel slides'));
+assert.equal(P.mediaSpecFor('facebook','thread','fb-academy').aspect, '4:5');
+assert.equal(P.mediaSpecFor('google','post','gbp-energy').aspect, '4:3');
+assert.equal(P.mediaSpecFor('website','post','web-dlpilot').aspect, '16:9');
+assert.equal(P.mediaSpecFor('facebook','reel-20s','fb-vibes-studio').aspect, '9:16');
+assert.equal(P.mediaSpecFor('facebook','carousel','fb-academy').aspect, '4:5');
 assert.ok(P.mediaDesigner('carousel').includes('Nina'));
 assert.ok(P.mediaDesigner('reel-20s').includes('Theo'));
 assert.ok(P.mediaDesigner('thread').includes('Cleo'));
