@@ -54,9 +54,23 @@ Deno.serve(async (req) => {
   const bytes = new Uint8Array(await req.arrayBuffer());
   if (!bytes.length || bytes.length > MAX_BYTES) return Response.json({error:"File size outside allowed range"},{status:413,headers:cors});
   if (!signature(bytes,mime)) return Response.json({error:"File signature does not match declared MIME"},{status:415,headers:cors});
-  const id = crypto.randomUUID();
-  const path = user.id+"/"+id+"/"+filename;
-  const {data,error} = await supabase.storage.from(BUCKET).upload(path,bytes,{contentType:mime,upsert:false});
-  if (error) return Response.json({error:"Storage rejected upload"},{status:400,headers:cors});
-  return Response.json({bucket:BUCKET,path:data.path,assetId:id,mime,size:bytes.length},{status:201,headers:cors});
+  const assetKey = crypto.randomUUID();
+  const objectPath = user.id+"/"+assetKey+"/"+filename;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+  const sha256 = [...digest].map(x=>x.toString(16).padStart(2,"0")).join("");
+  const {data:stored,error:storageError} = await supabase.storage.from(BUCKET).upload(objectPath,bytes,{contentType:mime,upsert:false});
+  if (storageError) return Response.json({error:"Storage rejected upload"},{status:400,headers:cors});
+  const kind = mime.startsWith("video/") ? "video" : "photo";
+  const {data:asset,error:metadataError} = await supabase.from("media_assets").insert({
+    owner_id:user.id,storage_bucket:BUCKET,storage_path:stored.path,mime_type:mime,
+    size_bytes:bytes.byteLength,sha256,original_filename:filename,asset_key:assetKey,
+    kind,upload_status:"uploaded",source_kind:"direct_upload"
+  }).select("id,asset_key,storage_bucket,storage_path,mime_type,size_bytes,sha256,upload_status").single();
+  if (metadataError || !asset) {
+    await supabase.storage.from(BUCKET).remove([stored.path]);
+    return Response.json({error:"Media metadata registration failed; uploaded object was rolled back"},{status:500,headers:cors});
+  }
+  return Response.json({mediaId:asset.id,assetKey:asset.asset_key,bucket:asset.storage_bucket,
+    path:asset.storage_path,mime:asset.mime_type,size:asset.size_bytes,sha256:asset.sha256,
+    status:asset.upload_status},{status:201,headers:cors});
 });
