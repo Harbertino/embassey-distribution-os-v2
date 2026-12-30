@@ -534,3 +534,26 @@ main:has(.receipt){max-width:1120px}
 .carousel-preview-card small{color:var(--gold);font-weight:800;letter-spacing:.08em}
 .carousel-preview-card p{font-size:clamp(14px,2vw,18px);font-weight:750;overflow-wrap:anywhere}
 @media(max-width:560px){.carousel-preview-track{grid-template-columns:repeat(3,minmax(190px,1fr));padding-bottom:8px}.carousel-slide-edit textarea{font-size:16px}}
+
+/* Real-device iPhone QA refinements (mobile only, visual only) */
+@media(max-width:640px){
+  .top{padding:8px 12px;gap:8px}
+  .top span{font-size:11px}
+  .brand img{width:34px;height:34px}
+  .card.partition,.card.division{padding:14px;gap:10px;align-items:flex-start}
+  .card .icon{width:38px;height:38px;margin-bottom:6px}
+  .partition-main strong{font-size:16px;line-height:1.3;overflow-wrap:break-word}
+  .dock{right:8px;bottom:calc(64px + env(safe-area-inset-bottom));gap:6px;opacity:.92}
+  .dock button{min-width:40px;min-height:40px;padding:6px 10px}
+  .doors button{min-height:52px;padding:8px 2px;font-size:12px;gap:1px}
+  .doors button svg{width:20px;height:20px}
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  .sheet{max-height:92dvh;padding:16px 14px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .sheet .bar{top:-16px;padding:10px 0}
+  .drive-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .drive-meta{padding:8px 10px}
+  .media-controls{grid-template-columns:1fr;gap:8px}
+  .media-live-preview{max-height:260px}
+  main{padding:12px}
+  .grid{gap:10px}
+}
