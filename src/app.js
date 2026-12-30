@@ -3797,6 +3797,10 @@ function openComposer(){
         msg.innerHTML='<span class="pill bad">Login first (More → Owner login)</span> Draft saved on this device — not inserted, nothing faked.';
         return; }
       const link=val('cmp-link'), file=selectedMedia||($c('cmp-file')&&$c('cmp-file').files[0]);
+      if(file&&window.EDOS_CONFIG?.storageEnabled!==true){
+        msg.textContent='Secure staging media upload is disabled pending authenticated end-to-end verification. No post was inserted.';
+        return;
+      }
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       const intent=['Create post',selGroup,d.name,
