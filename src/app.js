@@ -3417,6 +3417,12 @@ function openComposer(){
     <label>Thread comments — separate each with ---COMMENT--- (5–10, auto-numbered 1/N..N/N)
     <textarea id="cmp-comments" rows="8" placeholder="First thread point…&#10;---COMMENT---&#10;Second point…">${esc(draft.comments||'')}</textarea></label>
     <p class="char-count" id="cmp-thread-count" aria-live="polite"></p></div>
+    <section id="cmp-carousel-wrap" class="carousel-editor" ${(draft.format||'post')==='carousel'?'':'hidden'} aria-label="Carousel slide editor">
+      <h3>Carousel slide-by-slide editor</h3>
+      <p class="muted">Edit each card independently. Three slides are required in this first editor slice; the cover is slide 1.</p>
+      ${[1,2,3].map(n=>`<article class="carousel-slide-edit"><strong>Slide ${n}${n===1?' · Cover':''}</strong><label class="sr" for="cmp-slide-${n}">Slide ${n} copy</label><textarea id="cmp-slide-${n}" data-carousel-slide="${n}" rows="3" maxlength="220" placeholder="${n===1?'Cover hook — concise and clear':'One idea for this slide'}">${esc((draft.carouselSlides||[])[n-1]||'')}</textarea><small class="carousel-slide-count" data-slide-count="${n}">0 / 220</small></article>`).join('')}
+      <p id="cmp-carousel-status" class="char-count" aria-live="polite"></p>
+    </section>
     <label>First-comment CTA (capture, pinned first) <select id="cmp-cta-kind">
       ${CTA_MONTH1.map(c=>`<option value="${c.id}" ${(draft.ctaKind||ctaRotation(d.id,0))===c.id?'selected':''}>${esc(c.label)}</option>`).join('')}
       <optgroup label="Month 2–3 offers — phase-gated, NOT active Month 1 (locked prices)">
@@ -3544,11 +3550,14 @@ function openComposer(){
         const fmt=val('cmp-format')||'post';
         const comments=fmt==='thread'
           ? val('cmp-comments').split(/---COMMENT---/).map(c=>c.trim()).filter(Boolean) : [];
+        const carouselSlides=fmt==='carousel'?[1,2,3].map(n=>val('cmp-slide-'+n)).filter(Boolean):[];
         const pkg=buildFbPackage({main,comments,format:fmt,destId:selId,destName:dest().name,
           ctaKind:val('cmp-cta-kind')||ctaRotation(selId,0),keyword:val('cmp-keyword')||pageKeyword(selId)});
-        return {body:pkg.body,pkg,main,title:(val('cmp-text').split('\n')[0]||'Composer post').slice(0,80),
+        const carouselBlock=fmt==='carousel'?'\n\n--- CAROUSEL SLIDES (exact approved sequence) ---\n'+carouselSlides.map((x,i)=>(i+1)+'. '+x).join('\n'):'';
+        return {body:pkg.body+carouselBlock,pkg,main,title:(val('cmp-text').split('\n')[0]||'Composer post').slice(0,80),
           format:fmt,countKind:'facebook',countLen:main.length,
-          threadCount:comments.length,threadOk:fmt!=='thread'||(comments.length>=5&&comments.length<=10)}; }
+          threadCount:comments.length,threadOk:fmt!=='thread'||(comments.length>=5&&comments.length<=10),
+          carouselSlides,carouselOk:fmt!=='carousel'||carouselSlides.length===3}; }
       if(selGroup==='google'){ const d=dest(), cta=val('cmp-cta')||'None';
         const lines=[val('cmp-text')];
         if(cta!=='None') lines.push('Button: '+cta+(val('cmp-cta-url')?' — '+val('cmp-cta-url'):''));
@@ -3609,15 +3618,21 @@ function openComposer(){
       const wrap=$c('cmp-thread-wrap');
       if(wrap) wrap.hidden=(val('cmp-format')||'post')!=='thread';
       const tc=$c('cmp-thread-count');
+      const carouselWrap=$c('cmp-carousel-wrap');
+      if(carouselWrap) carouselWrap.hidden=(val('cmp-format')||'post')!=='carousel';
       if(tc&&f.threadCount!==undefined){ tc.textContent=f.threadOk
           ? f.threadCount+' thread comments — numbered 1/'+f.threadCount+'..'+f.threadCount+'/'+f.threadCount+', package counts as ONE batch item.'
           : f.threadCount+' thread comments — a thread needs 5–10. Add or remove comments; Save to Approvals is blocked.';
         tc.className='char-count '+(f.threadOk?'is-ok':'is-over'); }
+      if(carouselWrap){ [1,2,3].forEach(n=>{const c=carouselWrap.querySelector('[data-slide-count="'+n+'"]');if(c)c.textContent=val('cmp-slide-'+n).length+' / 220';});
+        const cs=$c('cmp-carousel-status');if(cs){cs.textContent=f.carouselOk?'3 editable slides ready — slide order is fixed and included in the exact approval package.':'Carousel requires three non-empty slides.';cs.className='char-count '+(f.carouselOk?'is-ok':'is-over');}}
+
       if(selGroup==='youtube'&&((ytStatus&&ytStatus.over)||(status&&status.over)
           ||(f.format==='youtube-shorts'&&f.ytDuration>180))){
         send.disabled=true; send.title='YouTube hard limit exceeded — title ≤100, description ≤5,000, Shorts ≤180s'; }
       else if(status&&status.over){ send.disabled=true; send.title='Over the hard limit — shorten the text to save to Approvals'; }
       else if(f.threadOk===false){ send.disabled=true; send.title='Thread needs 5–10 comments'; }
+      else if(f.carouselOk===false){ send.disabled=true; send.title='Carousel needs three non-empty slide cards'; }
       else { send.disabled=false; send.title='Insert as awaiting approval — posts and schedules nothing'; }
       const pv=$c('cmp-preview'); if(!pv) return;
       if(selGroup==='facebook') pv.innerHTML=fbPackagePreview({channel_id:channelId(),
@@ -3643,6 +3658,9 @@ function openComposer(){
         <p>Editor: <code>${esc(previewContract?.editor||'unsupported')}</code> · Preview: <code>${esc(previewContract?.preview||'unsupported')}</code></p>
         <small>Format checks: ${esc((previewContract?.checks||[]).join(' · '))}</small>
       </section>`);
+      if(selGroup==='facebook'&&f.format==='carousel'){
+        pv.insertAdjacentHTML('beforeend',`<section class="carousel-preview" aria-label="Carousel slide preview"><h3>Carousel preview · 3 slides</h3><div class="carousel-preview-track">${f.carouselSlides.map((copy,i)=>`<article class="carousel-preview-card"><small>SLIDE ${i+1} / 3</small><p>${esc(copy)}</p></article>`).join('')}</div></section>`);
+      }
       if(selectedMedia && mediaObjectUrl){
         const isVideo=selectedMedia.type.startsWith('video/');
         pv.insertAdjacentHTML('beforeend',isVideo
@@ -3673,6 +3691,7 @@ function openComposer(){
       tags:val('cmp-tags'),feeling:val('cmp-feeling'),place:val('cmp-place'),placeOn:checked('cmp-place-on'),
       ig:checked('cmp-ig'),threads:checked('cmp-threads'),ai:$c('cmp-ai')?checked('cmp-ai'):draft.ai!==false,bg,
       format:val('cmp-format')||draft.format||'post',comments:val('cmp-comments')||draft.comments||'',
+      carouselSlides:[1,2,3].map(n=>val('cmp-slide-'+n)||((draft.carouselSlides||[])[n-1]||'')),
       ctaKind:val('cmp-cta-kind')||draft.ctaKind||'',keyword:val('cmp-keyword')||draft.keyword||'',
       ytFormat:val('cmp-yt-format')||draft.ytFormat||'youtube-long',ytTitle:val('cmp-yt-title')||draft.ytTitle||'',
       ytDesc:selGroup==='youtube'?val('cmp-text'):draft.ytDesc||'',ytTags:val('cmp-yt-tags')||draft.ytTags||'',
@@ -3767,6 +3786,8 @@ function openComposer(){
       if(!val('cmp-text')){ msg.textContent='Write the exact text first.'; return; }
       if(selGroup==='facebook'&&f.threadOk===false){
         msg.innerHTML='<span class="pill bad">Thread blocked</span> A thread package needs 5–10 numbered comments — this has '+f.threadCount+'.'; return; }
+      if(selGroup==='facebook'&&f.carouselOk===false){
+        msg.innerHTML='<span class="pill bad">Carousel blocked</span> Add copy to all three slide cards before submitting for review.'; return; }
       if(selGroup==='facebook'&&/^offer-/.test(val('cmp-cta-kind'))){
         msg.innerHTML='<span class="pill bad">Phase-gated</span> Offer CTAs are Month 2–3 only — Month 1 is no selling.'; return; }
       if(selGroup==='google'){ const cta=val('cmp-cta');
