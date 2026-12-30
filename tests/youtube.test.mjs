@@ -139,7 +139,7 @@ for (const t of ['youtubeChannelCardHTML', 'youtubePreview', 'more-youtube', 'mx
 assert.ok(data.includes("id: 'youtube'") && data.includes('AI CHIEF PRIEST TV'));
 assert.ok(data.includes('Other platforms'));
 assert.ok(css.includes('.yt-post') && css.includes('data-group="youtube"'));
-assert.ok(sw.includes('v32-media-derivatives'));
+assert.ok(sw.includes('v33-mobile-qa'));
 // Phase 19d private upload receipt synced everywhere, public still gated.
 assert.deepEqual(YT_CHANNEL.privateTest, {videoId:'e83ifr-2aqk',
   title:'2027 No Go Wait For You — AI No Dey Pay Anybody | AI Chief Priest TV',
