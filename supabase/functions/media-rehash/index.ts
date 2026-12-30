@@ -54,20 +54,29 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, service);
   await admin.from("media_integrity_runs").upsert(
     {run_id: runId, scope, status: "running"}, {onConflict: "run_id", ignoreDuplicates: true});
-  let query = admin.from("media_assets")
-    .select("id,sha256,storage_path,storage_bucket")
-    .gt("id", cursor).order("id").limit(25);
-  if (scope === "daily_approved") {
-    const {data:posts} = await admin.from("pipeline_posts")
-      .select("approved_media_id").eq("status","approved").not("approved_media_id","is",null);
-    const ids = [...new Set((posts||[]).map(p=>p.approved_media_id))].filter(id=>id>cursor).slice(0,25);
-    if (!ids.length) {
-      await admin.from("media_integrity_runs").update({status:"completed",completed_at:new Date().toISOString()}).eq("run_id",runId);
-      return Response.json({run_id:runId,scope,status:"completed",counts:{},cursor:null},{headers:cors});
+  // Snapshot population once at run initiation; later approval changes do not alter it.
+  const {data:existingSnap} = await admin.from("media_integrity_snapshot").select("media_id").eq("run_id",runId).limit(1);
+  if (!existingSnap?.length) {
+    let popQuery = admin.from("media_assets").select("id,sha256,storage_path,storage_bucket").order("id");
+    if (scope === "daily_approved") {
+      const {data:posts} = await admin.from("pipeline_posts")
+        .select("approved_media_id").eq("status","approved").not("approved_media_id","is",null);
+      const ids = [...new Set((posts||[]).map(p=>p.approved_media_id))];
+      if (!ids.length) {
+        await admin.from("media_integrity_runs").update({status:"completed",completed_at:new Date().toISOString()}).eq("run_id",runId);
+        return Response.json({run_id:runId,scope,status:"completed",counts:{},cursor:null},{headers:cors});
+      }
+      popQuery = admin.from("media_assets").select("id,sha256,storage_path,storage_bucket").in("id",ids).order("id");
     }
-    query = admin.from("media_assets").select("id,sha256,storage_path,storage_bucket").in("id",ids).order("id");
+    const {data:pop} = await popQuery;
+    if (pop?.length) await admin.from("media_integrity_snapshot").upsert(
+      pop.map(a=>({run_id:runId,media_id:a.id,expected_sha256:a.sha256,storage_path:a.storage_path,storage_bucket:a.storage_bucket||BUCKET})),
+      {onConflict:"run_id,media_id",ignoreDuplicates:true});
   }
-  const {data:assets,error} = await query;
+  const {data:snap,error} = await admin.from("media_integrity_snapshot")
+    .select("media_id,expected_sha256,storage_path,storage_bucket")
+    .eq("run_id",runId).gt("media_id",cursor).order("media_id").limit(25);
+  const assets = (snap||[]).map(s=>({id:s.media_id,sha256:s.expected_sha256,storage_path:s.storage_path,storage_bucket:s.storage_bucket}));
   if (error) return Response.json({error:"run_incomplete"},{status:500,headers:cors});
   const counts: Record<string,number> = {};
   let lastId = cursor;
