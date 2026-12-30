@@ -3397,6 +3397,13 @@ function openComposer(){
       <div class="dest-platform-grid">${CREATE_GROUPS.map(g=>`<button type="button" class="dest-platform-card" data-dest-group="${g.id}">
         ${brandIcon(g.id,40)}<span><strong>${esc(g.label)}</strong><small>${esc(g.note)}</small></span><span aria-hidden="true">→</span></button>`).join('')}</div></div>`;
     const g=CREATE_GROUPS.find(x=>x.id===selGroup);
+    if(selId){ const chosen=g.destinations.find(d=>d.id===selId);
+      return `<div class="dest-picker dest-selected-step" role="group" aria-label="Selected destination">
+        <p class="dest-step"><strong>1 · Destination selected</strong></p>
+        <div class="dest-row is-selected dest-selected-summary">${destIcon(g.id,34)}<span><strong>${esc(chosen.name)}</strong><small>${esc(g.label)} · ${esc(chosen.sub)}</small></span><span class="dest-check" aria-hidden="true">✓</span></div>
+        <button type="button" class="tool" data-change-destination>Change destination</button>
+      </div>`;
+    }
     return `<div class="dest-picker dest-destination-step" role="group" aria-label="Choose a destination">
       <button type="button" class="tool dest-back-platform" data-back-platform>← All platforms</button>
       <p class="dest-step"><strong>2 · Choose a destination</strong> <small>${esc(g.label)} · ${esc(g.note)}</small></p>
@@ -3749,6 +3756,8 @@ function openComposer(){
       sh.querySelectorAll('[data-dest-group]').forEach(b=>b.onclick=()=>{
         selGroup=b.dataset.destGroup; selId=null; openGroup=selGroup;
         renderPicker(); $c('cmp-template').innerHTML=templateHTML(); });
+      sh.querySelectorAll('[data-change-destination]').forEach(b=>b.onclick=()=>{
+        selId=null; renderPicker(); $c('cmp-template').innerHTML=templateHTML(); });
       sh.querySelectorAll('[data-back-platform]').forEach(b=>b.onclick=()=>{
         selGroup=null; selId=null; openGroup=null; renderPicker();
         $c('cmp-template').innerHTML=templateHTML(); });
