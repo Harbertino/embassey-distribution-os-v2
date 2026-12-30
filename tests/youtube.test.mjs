@@ -121,9 +121,9 @@ const fbBrief = generationBrief({ destinationId: 'fb-academy', source: 'test' })
 assert.ok(fbBrief.youtube_package_alongside.instruction.includes('ALONGSIDE'),
   'briefs produce YouTube package alongside others');
 assert.equal(mediaSpecFor('youtube', 'youtube-long', 'yt-aichiefpriesttv').aspect,
-  '16:9 YouTube thumbnail');
+  '16:9');
 assert.equal(mediaSpecFor('youtube', 'youtube-shorts', 'yt-aichiefpriesttv').aspect,
-  '9:16 YouTube Shorts cover');
+  '9:16');
 assert.ok(mosesChecklist({ channel_id: 'yt-aichiefpriesttv', body: pkg.body })
   .join(' ').includes('YouTube AI-use disclosure'));
 
