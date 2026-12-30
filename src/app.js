@@ -1776,8 +1776,10 @@ function openReview(){
         const done=[], failed=[];
         for(const p of readyRows){ try{
             let boundMediaId=null,boundSha=null;
-            if(p.media_id){ const [ma]=await sbFetch('/rest/v1/media_assets?id=eq.'+p.media_id+'&select=id,sha256,qa_status');
-              if(!ma) throw new Error('Attached media not found — approval blocked.');
+            if(p.media_id){ const [ma]=await sbFetch('/rest/v1/media_assets?id=eq.'+p.media_id+'&select=id,sha256,qa_status,upload_status');
+              if(!ma) throw new Error('Attached media not found — approval rejected, post stays awaiting.');
+              if(ma.qa_status!=='passed') throw new Error('Media QA is '+String(ma.qa_status||'pending')+' — approval rejected, post stays awaiting. QA must pass before approval.');
+              if(!/^[a-f0-9]{64}$/.test(String(ma.sha256||''))) throw new Error('Media SHA-256 missing or invalid — approval rejected, post stays awaiting.');
               boundMediaId=ma.id; boundSha=ma.sha256; }
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,{method:'PATCH',
               headers:{Prefer:'return=minimal'},
