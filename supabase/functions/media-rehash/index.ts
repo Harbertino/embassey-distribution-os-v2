@@ -28,7 +28,12 @@ Deno.serve(async (req: Request) => {
   const cronSecret = Deno.env.get("EDOS_CRON_SECRET") || "";
   if (!url || !service) return Response.json({error:"Function configuration missing"},{status:503,headers:cors});
   const givenCron = req.headers.get("x-cron-secret") || "";
-  let authorised = !!cronSecret && givenCron === cronSecret;
+  let authorised = false;
+  if (givenCron) {
+    const adminCheck = createClient(url, service);
+    const {data:valid} = await adminCheck.rpc("edos_cron_secret_valid", {p_secret: givenCron});
+    authorised = valid === true || (!!cronSecret && givenCron === cronSecret);
+  }
   if (!authorised) {
     if (origin !== ORIGIN) return Response.json({error:"Origin not allowed"},{status:403,headers:cors});
     const auth = req.headers.get("Authorization") || "";
