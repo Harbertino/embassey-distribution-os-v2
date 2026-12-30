@@ -1,6 +1,7 @@
 // Phase 26 unified pain-story + proof-flow strategy invariants — pure logic, no network.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
+await import('../src/creative-registry.js');
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const pure = app.split('/*PURE24*/')[1].split('/*/PURE24*/')[0]
   + app.split('/*PURE17*/')[1].split('/*/PURE17*/')[0]
