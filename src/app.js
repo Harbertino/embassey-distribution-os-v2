@@ -3712,7 +3712,7 @@ function openComposer(){
         if(!validation?.ok){ if(note) note.textContent=validation?.reason||'Media validation is unavailable.'; return; }
         if(mediaObjectUrl) URL.revokeObjectURL(mediaObjectUrl);
         selectedMedia=file; mediaObjectUrl=URL.createObjectURL(file); mediaCrop={zoom:100,x:50,y:50};
-        if(note) note.textContent='Local preview ready. Secure upload is not configured; this file cannot be submitted to Approvals.';
+        if(note) note.textContent='Local preview ready. The file will be securely uploaded with your authenticated staging session when you submit.';
         draw();
       }
       if(fileInput) fileInput.onchange=()=>chooseLocalMedia(fileInput.files?.[0]);
@@ -3798,7 +3798,6 @@ function openComposer(){
         return; }
       const link=val('cmp-link'), file=selectedMedia||($c('cmp-file')&&$c('cmp-file').files[0]);
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
-      if(file){ msg.textContent='This file is available in the local preview only. Secure authenticated upload is not configured, so it cannot be submitted to Approvals. Use an approved HTTPS hosted asset or remove the local file.'; return; }
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       const intent=['Create post',selGroup,d.name,
         selGroup==='facebook'?('format '+f.format+' · first-comment CTA '+(f.pkg?f.pkg.ctaKind:'')
@@ -3829,14 +3828,21 @@ function openComposer(){
             external_ref:await stableExternalRef(channel,f.title,f.body)})});
         let mediaNote='';
         if(post&&(link||file)){ try{
-            const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
-              headers:{Prefer:'return=representation'},
-              body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link,
-                hook:f.title.split(/\s+/).slice(0,6).join(' ')})});
+            let mediaId;
+            if(file){
+              const uploaded=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
+              mediaId=uploaded.mediaId;
+            }else{
+              const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
+                headers:{Prefer:'return=representation'},
+                body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link,
+                  hook:f.title.split(/\s+/).slice(0,6).join(' ')})});
+              mediaId=asset.id;
+            }
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+post.id,{method:'PATCH',
-              headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:asset.id})});
+              headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:mediaId})});
             mediaNote=' Media attached, QA pending.';
-          }catch(e){ mediaNote=' Post inserted; media attach failed ('+e.message+') — attach in the full-post sheet.'; } }
+          }catch(e){ mediaNote=' Post inserted; media attach failed ('+e.message+') — media remains QA-pending and unpublished.'; } }
         try{ localStorage.removeItem('edos_composer_draft'); }catch{}
         closeSheet(); toast('Create post in Approvals ✓ exact-text + exact-visual review next — nothing posted.'+mediaNote);
         render('approvals',{fromHistory:true,replace:true});
