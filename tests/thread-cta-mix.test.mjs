@@ -214,7 +214,7 @@ assert.ok(P.hookOf('AI does not pay you value does always').split(' ').length <=
 const ip = P.imagePromptFor({platform:'facebook',format:'thread',destId:'fb-energy',
   destName:'Embassey Energy',main:'Solar sizing starts with your load list, not guesswork.'});
 assert.ok(ip.prompt.includes('Solar green') && ip.prompt.includes('Footer: AI CHIEF tag with cropped headshot') && ip.prompt.includes('missing hard-parks'));
-assert.ok(brief.accompanying_media && brief.accompanying_media.aspect === '4:5 Facebook poster');
+assert.ok(brief.accompanying_media && brief.accompanying_media.aspect === '4:5');
 assert.ok(brief.template_rules.includes('ACCOMPANYING IMAGE WITH EVERY ITEM'));
 assert.ok(brief.template_rules.includes('posts without images did not get desired attention'));
 assert.ok(P.stripMediaSection(pkg.body).includes('MAIN POST')
