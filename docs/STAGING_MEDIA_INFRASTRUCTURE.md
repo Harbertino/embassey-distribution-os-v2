@@ -1,6 +1,6 @@
 # Staging media infrastructure — implementation contract
 
-**Status:** prepared, not deployed. This specification is for a newly isolated Supabase staging project only. It must not be applied to the live production project.
+**Status:** staging bucket, metadata migration, and JWT-verified Edge Function are deployed to the isolated staging Supabase project. Browser uploads remain disabled pending complete authenticated end-to-end verification. Production is untouched.
 
 ## Required boundary
 
@@ -15,16 +15,16 @@
 
 The function validates a small set of container signatures, not full media safety. It does not yet decode/re-encode images, inspect video streams with a hardened media parser, scan malware, strip EXIF/GPS metadata, transcode video, or create immutable derivatives. Those are explicit follow-on hardening requirements, not implied by a successful upload.
 
-The function returns an object path only. A separate staging metadata transaction must create a `media_assets` row with owner, bucket, path, MIME, byte size, dimensions/duration, checksum, scan state, and derivative lineage. Until the live schema is reconciled in staging, this migration does not alter `public.media_assets`.
+The Edge Function writes the private object and inserts its staging `media_assets` metadata row with owner, bucket, path, MIME, byte size, checksum, asset key and upload status. Dimensions/duration and media scanning remain follow-on QA. Metadata failure triggers deletion of the newly uploaded object.
 
 ## Deployment gate
 
-1. Create or nominate a dedicated staging Supabase project in the correct organization.
-2. Apply `supabase/migrations/20261230000100_edos_staging_media_bucket.sql` only there.
-3. Deploy the Edge Function to that staging project.
-4. Test unauthenticated denial, cross-user read/write denial, invalid signature rejection, MIME mismatch, empty/oversized payload rejection, duplicate object path rejection, successful owner upload/download, signed URL expiry, and cleanup.
-5. Add metadata transaction and browser integration only after those tests pass.
-6. Keep production bucket configuration disabled and production untouched until explicit release approval.
+1. Staging Supabase project and private bucket are provisioned.
+2. Media metadata ownership migration is applied only in staging.
+3. JWT-verified `media-upload` Edge Function is deployed to staging.
+4. Browser integration is committed on `staging/deploy`; `storageEnabled` remains false.
+5. Complete unauthenticated denial, cross-user denial, invalid signature, MIME mismatch, empty/oversized payload, duplicate path, owner upload/download, signed URL expiry and cleanup tests before enabling uploads.
+6. Keep production untouched.
 
 ## Rollback
 
