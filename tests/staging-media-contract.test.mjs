@@ -14,6 +14,6 @@ assert.match(fn,/MAX_BYTES/,"upload has server-side size cap");
 assert.match(fn,/storage\.from\(BUCKET\)\.upload/,"upload writes to private staging bucket");
 assert.match(config,/supabaseUrl:'https:\/\/qfwicxhrqrenuxfquxbj\.supabase\.co'/,"browser targets isolated staging Supabase");
 assert.match(config,/storageBucket:'edos-staging-media',storageEnabled:false/,"staging media upload remains disabled pending end-to-end verification");
-assert.match(docs,/not deployed/,"documentation accurately marks staging infrastructure as not deployed");
+assert.match(docs,/Browser uploads remain disabled pending complete authenticated end-to-end verification/,"documentation records staging deployment while preserving upload gate");
 assert.match(docs,/No service-role key is used/,"function design excludes service-role credentials");
 console.log("staging-media-contract.test.mjs PASS");
