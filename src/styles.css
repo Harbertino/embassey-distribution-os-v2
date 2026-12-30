@@ -487,3 +487,45 @@ main:has(.receipt){max-width:1120px}
 .chief-card:hover{border-color:var(--gold)}
 .card-hint{color:var(--muted);font-size:13px;margin:10px 0 4px}
 .mx-table tbody tr,.sched-table tbody tr{cursor:pointer}
+
+
+/* Interactive Creative Studio media drop zone — local preview only until
+   authenticated Storage and immutable asset versioning are enabled. */
+.media-drop{display:grid;gap:10px;padding:14px;border:2px dashed var(--line);border-radius:16px;background:#f8fafc;transition:border-color .15s,background .15s}
+.media-drop.is-dragover{border-color:var(--petal-b);background:#eff6ff}
+.media-pick{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;padding:10px 14px;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}
+.media-pick input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.media-pick:focus-within{outline:3px solid var(--petal-b);outline-offset:3px}
+.media-drop-hint,.media-empty{font-size:13px;color:var(--muted)}
+.media-workbench{min-height:90px;display:grid;place-items:center;gap:8px;padding:10px;background:#0b1220;border-radius:12px;overflow:hidden}
+.media-live-preview{display:block;max-width:100%;max-height:420px;object-fit:contain;border-radius:8px}
+.media-workbench small{color:#e2e8f0;text-align:center;overflow-wrap:anywhere}
+.media-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.media-controls label{font-size:12px}
+.media-controls input{width:100%}
+.media-controls button{min-height:38px}
+@media(max-width:620px){.media-controls{grid-template-columns:1fr 1fr}.media-live-preview{max-height:300px}}
+
+.creative-live-slot{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:#f8fafc}
+.creative-live-slot>strong{font-size:13px;color:var(--navy)}
+.creative-live-media{display:block;width:100%;max-height:480px;object-fit:contain;object-position:center;background:#0b1220;border-radius:10px}
+.creative-live-slot img.creative-live-media{transform-origin:center;max-height:520px}
+
+/* Creative contract: make destination/format fidelity visible during editing. */
+.creative-contract{display:grid;gap:5px;margin:10px 0;padding:12px 14px;border:1px solid var(--gold);border-left:4px solid var(--gold);border-radius:12px;background:#fffaf0;color:var(--ink)}
+.creative-contract>div{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.creative-contract>div strong{font-size:14px}.creative-contract>div span,.creative-contract small{color:var(--muted);font-size:12px}
+.creative-contract p{margin:0;font-size:12px}.creative-contract code{font-size:11px;background:#eef2f6;border-radius:5px;padding:2px 5px;overflow-wrap:anywhere}
+
+/* Interactive carousel editor and faithful slide-strip preview */
+.carousel-editor{border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;background:#f8fafc}
+.carousel-editor h3,.carousel-preview h3{margin:0 0 8px;font-size:16px}
+.carousel-slide-edit{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.carousel-slide-edit textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+.carousel-slide-count{display:block;text-align:right;color:var(--muted);font-size:12px}
+.carousel-preview{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:#f8fafc}
+.carousel-preview-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow-x:auto}
+.carousel-preview-card{min-width:0;min-height:150px;padding:14px;border-radius:12px;background:linear-gradient(145deg,var(--navy),var(--navy2));color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.carousel-preview-card small{color:var(--gold);font-weight:800;letter-spacing:.08em}
+.carousel-preview-card p{font-size:clamp(14px,2vw,18px);font-weight:750;overflow-wrap:anywhere}
+@media(max-width:560px){.carousel-preview-track{grid-template-columns:repeat(3,minmax(190px,1fr));padding-bottom:8px}.carousel-slide-edit textarea{font-size:16px}}

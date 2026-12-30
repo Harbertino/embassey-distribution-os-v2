@@ -5,6 +5,14 @@ const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+// The browser application reads the compliance module from window; expose the
+// same global in Node's dependency-free test harness.
+globalThis.window = globalThis;
+new Function(readFileSync(new URL('../src/platform-compliance.js', import.meta.url), 'utf8'))();
+// This suite isolates the approver's content/creative rules. The dedicated
+// platform-compliance suite exercises the real evidence validator and its
+// fail-closed cases; this fixture represents a verified evidence pass only.
+globalThis.EDOS_PLATFORM_COMPLIANCE = { assess: () => ({ pass: true, reasons: [], status: 'pass' }) };
 const pure = app.split('/*PURE24*/')[1].split('/*/PURE24*/')[0];
 const { chiefAssess, chiefShadowStats, chiefShadowEntry, CHIEF_LANES, chiefVisualAssess, chiefCreativeAssess, chiefRelevanceAssess } =
   new Function(pure + '; return {chiefAssess,chiefShadowStats,chiefShadowEntry,CHIEF_LANES,chiefVisualAssess,chiefCreativeAssess,chiefRelevanceAssess};')();
@@ -55,7 +63,7 @@ for (const t of ['AI CHIEF Approver', 'Approve all safe', 'Safe lane', 'Review l
 assert.ok(app.includes('.slice(0,25)'), 'batch 25 cap');
 assert.ok(idx.includes('id="nav-toggle"') && idx.includes('aria-expanded'));
 assert.ok(css.includes('body.nav-collapsed .doors') && css.includes('.chief-card') && css.includes('100dvh'));
-assert.ok(sw.includes('v29-joyful-journey'));
+assert.ok(sw.includes('v31-creative-studio'));
 assert.ok(!/setTimeout\([^)]*approv/i.test(app), 'no timeout approval');
 
 // ---- Visual principle: alignment/template/aspect/orientation, cut = hard park
@@ -171,3 +179,27 @@ assert.ok(!app.includes('AI CHIEF PRIEST tag where fitting'),'footer tag never o
 console.log('footer headshot tag gate PASS');
 
 console.log('ai-chief-approver PASS');
+
+// Per-item approval routing is loaded before app and safe-only approval is enforced.
+const routingSource = readFileSync(new URL('../src/approval-routing.js', import.meta.url), 'utf8');
+assert.ok(idx.includes('src/approval-routing.js'));
+assert.ok(app.includes('readyRows=rows.filter'));
+assert.ok(app.includes('Independent batch:'));
+assert.ok(routingSource.includes('MAX_AUTOMATED_CORRECTIONS'));
+
+const registrySource = readFileSync(new URL('../src/creative-registry.js', import.meta.url), 'utf8');
+const registryRoot = {};
+new Function('window', registrySource)(registryRoot);
+const registry = registryRoot.EDOS_CREATIVE_REGISTRY;
+assert.equal(registry.resolve('facebook','carousel').editor,'carousel-slides');
+assert.equal(registry.resolve('facebook','carousel').preview,'carousel-slides');
+assert.equal(registry.resolve('facebook','thread').editor,'thread-sequence');
+assert.equal(registry.resolve('facebook','thread').preview,'thread-sequence');
+assert.equal(registry.resolve('facebook','reel-20s').aspect,'9:16');
+assert.equal(registry.resolve('youtube','youtube-long').aspect,'16:9');
+assert.equal(registry.resolve('youtube','youtube-shorts').aspect,'9:16');
+assert.equal(registry.resolve('google','post').aspect,'4:3');
+assert.equal(registry.resolve('website','article').editor,'article-editor');
+assert.equal(registry.resolve('tiktok','tiktok-video').preview,'tiktok-vertical');
+assert.equal(registry.resolve('facebook','unknown-format').supported,false);
+console.log('creative-registry: destination/format-specific editor, preview and aspect contracts passed');

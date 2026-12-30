@@ -59,6 +59,7 @@ const view = $('#view'), trail = $('#trail');
 const DOORS = ['today','matrix','inbox','approvals','more'];
 const LABEL = {today:'Today',matrix:'Matrix',inbox:'Inbox',approvals:'Approvals',more:'More'};
 let current = 'today', stack = [], forwardStack = [];
+let renderGeneration = 0;
 const state = { mxQ:'', mxFilter:'all', mxShown:25, inboxDoor:'all',
   selected:new Set(), waivers:new Set(), scrolls:{} };
 try { Object.assign(state, JSON.parse(localStorage.getItem('edos_state')||sessionStorage.getItem('edos_state')||'{}'),
@@ -179,7 +180,7 @@ function fbPreview(p,bg,extraHTML){
   return `<div class="fb-frame${previewWidth==='phone'?' is-phone':''}">
   <article class="fb-post" aria-label="Facebook Page post preview for ${esc(destinationName(p.channel_id))}">
     <header class="fb-head">
-      <span class="fb-avatar"><img src="public/icons/emblem-96.png" alt="" width="40" height="40"></span>
+      <span class="fb-avatar"><img src="public/icons/icon.svg" alt="" width="40" height="40"></span>
       <span class="fb-who"><strong>${esc(destinationName(p.channel_id))}</strong>
       <small>${esc(whenLabel(p))} · ${toolIcon('globe')} Public</small></span>
       <span class="fb-head-icons" aria-hidden="true"><span>•••</span><span>✕</span></span>
@@ -190,7 +191,7 @@ function fbPreview(p,bg,extraHTML){
       <span>${toolIcon('like')}Like</span><span>${toolIcon('comment')}Comment</span><span>${toolIcon('share')}Share</span>
     </div>
     <div class="fb-commentbox" aria-hidden="true">
-      <span class="fb-avatar fb-avatar-sm"><img src="public/icons/emblem-96.png" alt="" width="28" height="28"></span>
+      <span class="fb-avatar fb-avatar-sm"><img src="public/icons/icon.svg" alt="" width="28" height="28"></span>
       <span class="fb-comment-input">Write a comment…</span>
     </div>
     ${extraHTML||''}
@@ -397,6 +398,7 @@ function go(door,opts={}){
   if(opts.inboxDoor) state.inboxDoor=opts.inboxDoor;
   saveState(); render(door,opts); }
 function render(door, opts={}){
+  const generation = ++renderGeneration;
   door = DOORS.includes(door)?door:'today';
   // Tapping the current bottom-nav door = scroll to top (platform convention),
   // never a wasteful re-render that loses place/selection.
@@ -426,7 +428,10 @@ function render(door, opts={}){
   // Focus the new screen heading for keyboard/screen-reader users (not on boot).
   if(opts.focus!==false && !opts.anchor){ const h1=view.querySelector('h1');
     if(h1){ h1.tabIndex=-1; h1.focus({preventScroll:true}); } }
-  Promise.resolve(hydrateLive(door)).then(()=>{ if(opts.anchor) jumpTo(opts.anchor); updateDock(); });
+  Promise.resolve(hydrateLive(door,generation)).then(()=>{
+    if(generation!==renderGeneration || current!==door) return;
+    if(opts.anchor) jumpTo(opts.anchor); updateDock();
+  }).catch(()=>{});
 }
 function jumpTo(sel){ const t=document.querySelector(sel); if(!t) return false;
   t.scrollIntoView({behavior:'smooth',block:'start'});
@@ -895,7 +900,9 @@ function renderAuth(){
       render('more',{fromHistory:true,replace:true}); });
 })();
 
-async function hydrateLive(door){
+async function hydrateLive(door,generation=renderGeneration){
+  const isCurrent=()=>generation===renderGeneration && current===door;
+  if(!isCurrent()) return;
   renderAuth();
   if(door==='more') bindPrompts();
   view.querySelectorAll('[data-more-target]').forEach(b=>b.onclick=()=>{
@@ -923,6 +930,7 @@ async function hydrateLive(door){
   try{
     if(door==='today' && $('#live-counts')){
       const [c]=await sbFetch('/rest/v1/v_live_counts?select=*');
+      if(!isCurrent()) return;
       $('#live-counts').innerHTML=`<h2>Live brief</h2><div class="grid">
         ${[['Awaiting approval',c.awaiting],['Pipeline',c.pipeline],['Drive assets',c.drive_assets],
            ['Connectors live',c.connectors_live+'/'+c.connectors_total],['Channels',c.channels],
@@ -933,6 +941,7 @@ async function hydrateLive(door){
       const [pipeRows,inboxRows]=await Promise.all([
         sbFetch('/rest/v1/pipeline_posts?select=status,channel_id&limit=400').catch(()=>[]),
         sbFetch('/rest/v1/inbox_threads?select=door,needs_reply&limit=100').catch(()=>[])]);
+      if(!isCurrent()) return;
       if($('#live-viz')){
         const byStatus={}, byChannel={};
         pipeRows.forEach(r=>{byStatus[r.status]=(byStatus[r.status]||0)+1;
@@ -969,6 +978,7 @@ async function hydrateLive(door){
         sbFetch('/rest/v1/pipeline_posts?status=eq.scheduled&select=channel_id,title,target_at&order=target_at.asc&limit=3'),
         sbFetch('/rest/v1/inbox_threads?needs_reply=eq.true&select=id,door,channel_id&limit=50'),
         sbFetch('/rest/v1/queue_posts?status=eq.delivered&select=id,channel_id,title,scheduled_at,permalink,created_at,status&order=scheduled_at.desc&limit=3')]);
+      if(!isCurrent()) return;
       const fmt=t=>t?new Date(t).toLocaleString('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' WAT':'No date';
       if($('#live-decisions')) $('#live-decisions').innerHTML=`<h2>Your 3 decisions</h2><div class="decisions">
         <button class="card decision" data-go="approvals"><span class="big">${esc(c.awaiting)}</span><strong>Approve exact text</strong><small>Review in batches of 25. Approval posts nothing.</small></button>
@@ -980,10 +990,15 @@ async function hydrateLive(door){
       bindGo();
     }
     if(door==='approvals' && $('#live-approvals')) await loadApprovals();
+    if(!isCurrent()) return;
     if(door==='matrix' && $('#live-matrix')) await loadMatrix();
+    if(!isCurrent()) return;
     if(door==='inbox' && $('#live-inbox')) await loadInbox();
+    if(!isCurrent()) return;
     if(door==='more') await loadMore();
+    if(!isCurrent()) return;
   }catch(e){
+    if(!isCurrent()) return;
     const el=$('#live-counts')||$('#live-matrix')||$('#live-inbox')||$('#live-approvals')||$('#live-connectors');
     if(el) errorBox(el,e.message,()=>hydrateLive(door));
   }
@@ -1402,6 +1417,13 @@ function chiefAssess(p,ctx){
     if(!pass){ defects.push(defect); reasons.push(label+': '+defect);
       if(severity==='park') hardPark=true; } };
   check('destination','Named destination',!!(p&&p.channel_id),'No destination named — park, name Page/profile/Website/channel first.','park');
+  const policyCheck=window.EDOS_PLATFORM_COMPLIANCE
+    ? window.EDOS_PLATFORM_COMPLIANCE.assess({channel_id:p&&p.channel_id,format:p&&p.format,
+        contentHash:ctx.contentHash||'',visualHash:ctx.visualHash||''},ctx.complianceEvidence)
+    : {pass:false,reasons:['Platform compliance engine unavailable.']};
+  if(!policyCheck.pass) triage.push('policy');
+  check('platform-compliance','Current destination-specific policy compliance',policyCheck.pass,
+    'BLOCKED — '+policyCheck.reasons.join(' ')+' No owner-approval readiness until current official policy evidence is bound to the exact text, visual, destination and format.','review');
   check('template','Template compliance',v.flag==='compliant',(v.reason||'Template gate failed.')+' Park for trim/fix, exact text preserved.','park');
   check('body','Exact text present',body.trim().length>=20,'Body missing/too short to approve exact text.','park');
   const norm=chiefNorm(body), tnorm=chiefNorm(title);
@@ -1691,10 +1713,13 @@ function openReview(){
       const confirmBtn=sh.querySelector('#review-confirm');
       const syncConfirm=()=>{
         const missing=needsWaiver.filter(p=>!state.waivers.has(p.id));
-        confirmBtn.disabled=missing.length>0||parkedRows.length>0;
+        const ready=rows.filter(p=>window.EDOS_APPROVAL_ROUTING.routeAssessment(
+          chiefAssess({...p,media_waiver:!!p.media_waiver||state.waivers.has(p.id)},
+            {peers:approvalRows,validation:validateGenerated(p)}),Number(p.correction_attempts||0)).outcome==='owner_approval_ready');
+        confirmBtn.disabled=missing.length>0||ready.length===0;
         confirmBtn.querySelector('span').textContent=missing.length
           ? `Tick words-only approval (${missing.length} post(s) need it)`
-          : `Approve ${rows.length} exact text(s)`;
+          : ready.length===0?'No posts ready — see correction/manual review':`Approve ${ready.length} safe exact text(s)`;
       };
       const all=sh.querySelector('#review-waiver-all');
       if(all) all.onchange=()=>{ needsWaiver.forEach(p=>all.checked?state.waivers.add(p.id):state.waivers.delete(p.id));
@@ -1727,21 +1752,32 @@ function openReview(){
       });
       confirmBtn.onclick=async()=>{
         const msg=sh.querySelector('#review-msg');
-        confirmBtn.disabled=true; msg.textContent='Approving…';
+        const readyRows=rows.filter(p=>window.EDOS_APPROVAL_ROUTING.routeAssessment(
+          chiefAssess({...p,media_waiver:!!p.media_waiver||state.waivers.has(p.id)},
+            {peers:approvalRows,validation:validateGenerated(p)}),Number(p.correction_attempts||0)).outcome==='owner_approval_ready');
+        const heldRows=rows.filter(p=>!readyRows.some(x=>x.id===p.id));
+        if(!readyRows.length){msg.textContent='No selected post passed the assessment. Items remain awaiting; review correction/manual-review guidance.';syncConfirm();return;}
+        confirmBtn.disabled=true; msg.textContent='Approving eligible items independently…';
         const done=[], failed=[];
-        for(const p of rows){ try{
+        for(const p of readyRows){ try{
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,{method:'PATCH',
               headers:{Prefer:'return=minimal'},
               body:JSON.stringify({status:'approved',approved_exact_text:p.body,
                 media_waiver:!!p.media_waiver||state.waivers.has(p.id)})});
             done.push(p);
           }catch(e){ failed.push(p.title+': '+friendly(e)); } }
-        if(failed.length){ msg.innerHTML=`<span class="pill bad">${done.length} approved, ${failed.length} failed</span><br>${failed.map(esc).join('<br>')}`;
-          confirmBtn.disabled=false; confirmBtn.querySelector('span').textContent='Retry failed'; }
         if(done.length) chiefShadowRecord(done,'approved');
-        if(!failed.length){ closeSheet(); state.selected.clear();
+        if(failed.length||heldRows.length){
+          const held=heldRows.map(p=>{const a=chiefAssess({...p,media_waiver:!!p.media_waiver||state.waivers.has(p.id)},{peers:approvalRows,validation:validateGenerated(p)});
+            const r=window.EDOS_APPROVAL_ROUTING.routeAssessment(a,Number(p.correction_attempts||0));
+            return esc(p.title)+': '+esc(r.outcome.replaceAll('_',' '))+' — '+esc(r.instruction)+' '+esc(r.reasons.join('; '));});
+          msg.innerHTML=`<span class="pill ${failed.length?'bad':'ok'}">${done.length} approved; ${heldRows.length} held; ${failed.length} errors</span><br>${held.concat(failed.map(esc)).join('<br>')}`;
+          confirmBtn.disabled=false;syncConfirm();
+          if(done.length) showUndo(done);
+          toast('Independent batch: '+done.length+' approved, '+heldRows.length+' held for correction/manual review');
+        } else if(done.length){closeSheet();state.selected.clear();
           toast(done.length+' approved ✓ in '+journeyRecord('approve')+' tap(s) — posts nothing yet');
-          showUndo(done); render('approvals',{fromHistory:true,replace:true}); }
+          showUndo(done);render('approvals',{fromHistory:true,replace:true});}
       };
     });
 }
@@ -2203,7 +2239,7 @@ function openSheet(rows,i){
     ${p.permalink?`<p><a href="${esc(p.permalink)}" target="_blank" rel="noopener">Open permalink</a></p>`:''}
     <section class="row" id="sh-creative"><strong>Creative / media</strong><br>
     <small>Cleo brief: hook ≤6 words · real portrait · AI CHIEF PRIEST tag · ${esc(p.format||'post')} format. Moses QA ≥95, or your explicit words-only approval (picture/video before scheduling).</small><br>
-    <label>Attach image/video ≤25MB <input id="sh-file" type="file" accept="image/*,video/*"></label>
+    <label>Local file upload unavailable — Storage bucket is not configured <input id="sh-file" type="file" accept="image/*,video/*" disabled></label>
     <label>or hosted media link <input id="sh-link" type="url" placeholder="https://…"></label>
     <p><button id="sh-save-media">Save media note</button> <span id="sh-media-msg" aria-live="polite"></span></p>
     <div id="sh-media"></div></section>
@@ -2254,12 +2290,12 @@ function openSheet(rows,i){
       sh.querySelector('#sh-save-media').onclick=async()=>{
         const msg=sh.querySelector('#sh-media-msg'), link=sh.querySelector('#sh-link').value.trim(),
               f=mf.files[0];
-        if(!link && !f){ msg.textContent='Attach a file or paste a hosted link first.'; return; }
+        if(!link){ msg.textContent='Local file upload is disabled until authenticated Supabase Storage is configured. Paste an HTTPS hosted media link.'; return; }
         if(link && !/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
         const kind=/reel/i.test(p.format||'')?'reel_cover':/thumb/i.test(p.format||'')?'thumbnail':'poster';
         try{ const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
             headers:{Prefer:'return=representation'},
-            body:JSON.stringify({kind,storage_path:link||('device-file:'+f.name),
+            body:JSON.stringify({kind,storage_path:link,
               hook:(p.title||'').split(/\s+/).slice(0,6).join(' ')})});
           await sbFetch('/rest/v1/pipeline_posts?id=eq.'+p.id,{method:'PATCH',
             headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:asset.id})});
@@ -2734,17 +2770,17 @@ function mediaDesigner(format){
     :format==='single-image-hook'?'Theo (image hook)':'Cleo (poster/thread creative)';
 }
 function mediaSpecFor(platform,format,destId){
-  const aspect=platform==='youtube'?(format==='youtube-shorts'?'9:16 YouTube Shorts cover':'16:9 YouTube thumbnail')
-    :platform==='tiktok'?'9:16 TikTok cover':platform==='x'?'16:9 X image'
-    :platform==='telegram'?'16:9 Telegram channel image':platform==='whatsapp'?'4:5 WhatsApp Channel poster'
-    :platform==='google'?'4:3 Google photo':platform==='website'?'16:9 website hero'
-    :format==='reel-20s'?'9:16 reel cover':format==='carousel'?'4:5 carousel slides (one hook per slide)'
-    :'4:5 Facebook poster';
+  const contract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(platform,format||'post');
+  const fallback=platform==='facebook'?'4:5':platform==='google'?'4:3':platform==='youtube'?(format==='youtube-shorts'?'9:16':'16:9'):'4:5';
+  const aspect=contract?.supported?contract.aspect:fallback;
   const colour=DIVISION_COLOURS[destId]||['Embassey navy/gold','#0b1226'];
-  return {aspect,format:format||'post',division_colour:colour[0]+' '+colour[1],
+  return {aspect,format:format||'post',
+    editor:contract?.editor||'unsupported-format',preview:contract?.preview||'unsupported-format',
+    format_supported:!!contract?.supported,format_checks:contract?.checks||[],
+    division_colour:colour[0]+' '+colour[1],
     creative_director:'Agent IDAN / Cleo lead',graphic_designer:mediaDesigner(format),
     image_prompt:'stored with the package; produced together by creative director + graphic designer',
-    hook:'\u22646 words',portrait:'real Harbert portrait, clean-shaven likeness, never a beard',
+    hook:'\\u22646 words',portrait:'real Harbert portrait, clean-shaven likeness, never a beard',
     footer_tag:'REQUIRED on every design: footer AI CHIEF cropped-headshot tag (footer right, neon ring) — missing hard-parks before Approvals',
     visual:'visual storytelling: topic-connected emotional scene representing topic, context, objective and value; original per post, never reused; generic/mismatched hard-parks',
     neon_colours:'neon Embassey colours — division neon on Embassey navy with petal accents (orange/blue/purple/green/gold), never dull/off-brand',
@@ -2752,7 +2788,7 @@ function mediaSpecFor(platform,format,destId){
     emblem:'official emblem badge-seated on an intentional badge/background — never bare, never raw source in a circular crop',
     alt_text:'required',ai_label:'default ON for AI media',
     route:'zero-budget: deterministic template render and/or free image generation where available; honestly labelled template-rendered vs AI-generated, never fake',
-    qa:'Moses QA \u226595 attaches; below 95 parks with reason',
+    qa:'Moses QA \\u226595 attaches; below 95 parks with reason',
     gate:'no approval-ready without QA-passed image except Harbert explicit words-only waiver',
     ships:'image generated alongside the post into Approvals/schedule for exact-visual approval'};
 }
@@ -2946,7 +2982,7 @@ function fbCommentsHTML(pkg,destName){
   const rich=t=>esc(t).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|[a-z0-9.-]+\.(?:com|me)\/[^\s<]+|#[A-Za-z0-9_]+)/gi,
     '<span class="fb-link">$1</span>');
   const one=(label,cls,text)=>`<div class="fb-comment ${cls}">
-    <span class="fb-avatar fb-avatar-sm"><img src="public/icons/emblem-96.png" alt="" width="28" height="28"></span>
+    <span class="fb-avatar fb-avatar-sm"><img src="public/icons/icon.svg" alt="" width="28" height="28"></span>
     <span class="fb-comment-bubble"><strong>${esc(destName||'Embassey')}</strong>
     <span class="fb-comment-label">${esc(label)}</span>
     <span class="fb-comment-text">${rich(text)}</span></span></div>`;
@@ -3228,7 +3264,7 @@ const SOCIAL_ASPECT={tiktok:'9:16',x:'16:9',telegram:'16:9',whatsapp:'4:5'};
 function socialPreview(d,f,platform){
   const aspect=SOCIAL_ASPECT[platform]||'4:5';
   return `<div class="fb-frame${previewWidth==='phone'?' is-phone':''}"><article class="fb-post" aria-label="${esc(d.name)} preview">
-    <header class="fb-head"><span class="fb-avatar"><img src="public/icons/emblem-96.png" alt="" width="40" height="40"></span>
+    <header class="fb-head"><span class="fb-avatar"><img src="public/icons/icon.svg" alt="" width="40" height="40"></span>
     <span class="fb-who"><strong>${esc(d.name)}</strong><small>${esc(d.sub)}</small></span></header>
     <div class="fb-body">${fbRichText(f.text||'Story hook -> pain -> need -> solution -> proof -> one CTA previews here.')}</div>
     <div class="fb-media"><img alt="Creative preview" loading="lazy" src="${creativeSvg({title:f.text||d.name},'#0b1226',aspect)}">
@@ -3339,11 +3375,22 @@ function openComposer(){
   const toggle=(id,label,on)=>`<label class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}>
     <span aria-hidden="true"></span>${label}</label>`;
   const counter=id=>`<p class="char-count" id="${id}" aria-live="polite"></p>`;
-  const mediaRow=label=>row('creative',label,'Ready',
-    'Accompanying image ships alongside every package: stored image prompt (creative director Agent IDAN/Cleo + designer Cleo/Theo/Nina by format), template-rendered preview in the platform template, Moses QA ≥95 attaches. Attach the QA image here or from Drive Library (9 shared folders only).',
-    `<label>Attach image/video ≤25MB <input id="cmp-file" type="file" accept="image/*,video/*"></label>
-     <label>or hosted media link <input id="cmp-link" type="url" placeholder="https://…"></label>
-     <span id="cmp-media-note" aria-live="polite"></span>`);
+  const mediaRow=label=>row('creative',label,'Preview + secure upload gated',
+    'Drop an image/video here or choose a file to test the live local preview. Local preview is not a stored asset and cannot be sent to Approvals until authenticated Storage is enabled.',
+    `<div class="media-drop" id="cmp-drop" role="group" aria-label="Media drop zone">
+       <label class="media-pick">Choose image or video <input id="cmp-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label>
+       <span class="media-drop-hint">or drag a file onto this area · image/video · max 25 MB</span>
+       <div id="cmp-media-workbench" class="media-workbench" aria-live="polite"><span class="media-empty">No media selected. The destination preview uses its template placeholder.</span></div>
+       <div class="media-controls" id="cmp-media-controls" hidden>
+         <label>Zoom <input id="cmp-media-zoom" type="range" min="100" max="200" value="100"></label>
+         <label>Horizontal <input id="cmp-media-x" type="range" min="0" max="100" value="50"></label>
+         <label>Vertical <input id="cmp-media-y" type="range" min="0" max="100" value="50"></label>
+         <button type="button" id="cmp-media-reset">Reset crop</button>
+         <button type="button" id="cmp-media-remove">Remove media</button>
+       </div>
+       <label>or hosted media URL (HTTPS) <input id="cmp-link" type="url" placeholder="https://…"></label>
+       <span id="cmp-media-note" aria-live="polite"></span>
+     </div>`);
   const pickerHTML=()=>`<div class="dest-picker" role="group" aria-label="Choose where this post goes">
     <p class="dest-step"><strong>1 · Where is this post going?</strong> <small>One group open at a time.</small></p>
     ${CREATE_GROUPS.map(g=>`<section class="dest-group ${openGroup===g.id?'is-open':''}" data-group="${g.id}">
@@ -3362,7 +3409,7 @@ function openComposer(){
   const templateHTML=()=>{
     const g=CREATE_GROUPS.find(x=>x.id===selGroup), d=g.destinations.find(x=>x.id===selId);
     if(selGroup==='facebook') return `<p class="dest-step"><strong>2 · Facebook post</strong> <small>${esc(d.name)} · media 4:5 portrait / 1.91:1 link / 1:1 / 9:16 reel</small></p>
-    <label>Format tag (weekly mix rotation) <select id="cmp-format">${FORMAT_TAGS.map(f=>`<option value="${f.id}" ${(draft.format||'post')===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></label>
+    <label>Format tag (weekly mix rotation) <select id="cmp-format">${FORMAT_TAGS.filter(f=>['thread','long-authority','single-image-hook','carousel','reel-20s','question','post'].includes(f.id)).map(f=>`<option value="${f.id}" ${(draft.format||'post')===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></label>
     <label class="sr" for="cmp-text">Main post text</label>
     <textarea id="cmp-text" rows="7" placeholder="AI CHIEF PRIEST, what's the value today? Main hook post — approval covers the whole package below as ONE item.">${esc(draft.text||'')}</textarea>
     ${counter('cmp-count')}
@@ -3370,6 +3417,12 @@ function openComposer(){
     <label>Thread comments — separate each with ---COMMENT--- (5–10, auto-numbered 1/N..N/N)
     <textarea id="cmp-comments" rows="8" placeholder="First thread point…&#10;---COMMENT---&#10;Second point…">${esc(draft.comments||'')}</textarea></label>
     <p class="char-count" id="cmp-thread-count" aria-live="polite"></p></div>
+    <section id="cmp-carousel-wrap" class="carousel-editor" ${(draft.format||'post')==='carousel'?'':'hidden'} aria-label="Carousel slide editor">
+      <h3>Carousel slide-by-slide editor</h3>
+      <p class="muted">Edit each card independently. Three slides are required in this first editor slice; the cover is slide 1.</p>
+      ${[1,2,3].map(n=>`<article class="carousel-slide-edit"><strong>Slide ${n}${n===1?' · Cover':''}</strong><label class="sr" for="cmp-slide-${n}">Slide ${n} copy</label><textarea id="cmp-slide-${n}" data-carousel-slide="${n}" rows="3" maxlength="220" placeholder="${n===1?'Cover hook — concise and clear':'One idea for this slide'}">${esc((draft.carouselSlides||[])[n-1]||'')}</textarea><small class="carousel-slide-count" data-slide-count="${n}">0 / 220</small></article>`).join('')}
+      <p id="cmp-carousel-status" class="char-count" aria-live="polite"></p>
+    </section>
     <label>First-comment CTA (capture, pinned first) <select id="cmp-cta-kind">
       ${CTA_MONTH1.map(c=>`<option value="${c.id}" ${(draft.ctaKind||ctaRotation(d.id,0))===c.id?'selected':''}>${esc(c.label)}</option>`).join('')}
       <optgroup label="Month 2–3 offers — phase-gated, NOT active Month 1 (locked prices)">
@@ -3482,12 +3535,12 @@ function openComposer(){
     </div>`,
   sh=>{
     const $c=id=>sh.querySelector('#'+id);
-    let bg=draft.bg||COMPOSER_BG[0][1], slugTouched=false;
+    let bg=draft.bg||COMPOSER_BG[0][1], slugTouched=false, selectedMedia=null, mediaObjectUrl=null, mediaCrop={zoom:100,x:50,y:50};
     const dest=()=>CREATE_GROUPS.find(g=>g.id===selGroup).destinations.find(d=>d.id===selId);
     const channelId=()=>liveIds[selId]||selId;
     const val=id=>$c(id)?$c(id).value.trim():'';
     const checked=id=>!!($c(id)&&$c(id).checked);
-    const mediaOn=()=>!!(($c('cmp-file')&&$c('cmp-file').files[0])||val('cmp-link'));
+    const mediaOn=()=>!!(selectedMedia||($c('cmp-file')&&$c('cmp-file').files[0])||val('cmp-link'));
     function fields(){
       if(selGroup==='facebook'){ const lines=[val('cmp-text')];
         if(val('cmp-feeling')) lines.push('— '+val('cmp-feeling'));
@@ -3497,11 +3550,14 @@ function openComposer(){
         const fmt=val('cmp-format')||'post';
         const comments=fmt==='thread'
           ? val('cmp-comments').split(/---COMMENT---/).map(c=>c.trim()).filter(Boolean) : [];
+        const carouselSlides=fmt==='carousel'?[1,2,3].map(n=>val('cmp-slide-'+n)).filter(Boolean):[];
         const pkg=buildFbPackage({main,comments,format:fmt,destId:selId,destName:dest().name,
           ctaKind:val('cmp-cta-kind')||ctaRotation(selId,0),keyword:val('cmp-keyword')||pageKeyword(selId)});
-        return {body:pkg.body,pkg,main,title:(val('cmp-text').split('\n')[0]||'Composer post').slice(0,80),
+        const carouselBlock=fmt==='carousel'?'\n\n--- CAROUSEL SLIDES (exact approved sequence) ---\n'+carouselSlides.map((x,i)=>(i+1)+'. '+x).join('\n'):'';
+        return {body:pkg.body+carouselBlock,pkg,main,title:(val('cmp-text').split('\n')[0]||'Composer post').slice(0,80),
           format:fmt,countKind:'facebook',countLen:main.length,
-          threadCount:comments.length,threadOk:fmt!=='thread'||(comments.length>=5&&comments.length<=10)}; }
+          threadCount:comments.length,threadOk:fmt!=='thread'||(comments.length>=5&&comments.length<=10),
+          carouselSlides,carouselOk:fmt!=='carousel'||carouselSlides.length===3}; }
       if(selGroup==='google'){ const d=dest(), cta=val('cmp-cta')||'None';
         const lines=[val('cmp-text')];
         if(cta!=='None') lines.push('Button: '+cta+(val('cmp-cta-url')?' — '+val('cmp-cta-url'):''));
@@ -3562,15 +3618,21 @@ function openComposer(){
       const wrap=$c('cmp-thread-wrap');
       if(wrap) wrap.hidden=(val('cmp-format')||'post')!=='thread';
       const tc=$c('cmp-thread-count');
+      const carouselWrap=$c('cmp-carousel-wrap');
+      if(carouselWrap) carouselWrap.hidden=(val('cmp-format')||'post')!=='carousel';
       if(tc&&f.threadCount!==undefined){ tc.textContent=f.threadOk
           ? f.threadCount+' thread comments — numbered 1/'+f.threadCount+'..'+f.threadCount+'/'+f.threadCount+', package counts as ONE batch item.'
           : f.threadCount+' thread comments — a thread needs 5–10. Add or remove comments; Save to Approvals is blocked.';
         tc.className='char-count '+(f.threadOk?'is-ok':'is-over'); }
+      if(carouselWrap){ [1,2,3].forEach(n=>{const c=carouselWrap.querySelector('[data-slide-count="'+n+'"]');if(c)c.textContent=val('cmp-slide-'+n).length+' / 220';});
+        const cs=$c('cmp-carousel-status');if(cs){cs.textContent=f.carouselOk?'3 editable slides ready — slide order is fixed and included in the exact approval package.':'Carousel requires three non-empty slides.';cs.className='char-count '+(f.carouselOk?'is-ok':'is-over');}}
+
       if(selGroup==='youtube'&&((ytStatus&&ytStatus.over)||(status&&status.over)
           ||(f.format==='youtube-shorts'&&f.ytDuration>180))){
         send.disabled=true; send.title='YouTube hard limit exceeded — title ≤100, description ≤5,000, Shorts ≤180s'; }
       else if(status&&status.over){ send.disabled=true; send.title='Over the hard limit — shorten the text to save to Approvals'; }
       else if(f.threadOk===false){ send.disabled=true; send.title='Thread needs 5–10 comments'; }
+      else if(f.carouselOk===false){ send.disabled=true; send.title='Carousel needs three non-empty slide cards'; }
       else { send.disabled=false; send.title='Insert as awaiting approval — posts and schedules nothing'; }
       const pv=$c('cmp-preview'); if(!pv) return;
       if(selGroup==='facebook') pv.innerHTML=fbPackagePreview({channel_id:channelId(),
@@ -3588,6 +3650,40 @@ function openComposer(){
         url:val('cmp-cta-url'),type:val('cmp-gtype'),start:val('cmp-start'),end:val('cmp-end'),media:mediaOn()});
       else pv.innerHTML=articlePreview(d,{headline:val('cmp-headline'),body:val('cmp-text'),slug:f.slug,
         answer:val('cmp-answer'),facts:val('cmp-facts'),media:mediaOn()});
+      const contractPlatform=selGroup==='website'?'website':selGroup;
+      const contractFormat=selGroup==='google'?'post':selGroup==='website'?'article':f.format||'post';
+      const previewContract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(contractPlatform,contractFormat);
+      pv.insertAdjacentHTML('afterbegin',`<section class="creative-contract" aria-label="Platform format preview contract">
+        <div><strong>${esc(d.name)} · ${esc(formatLabel(contractFormat))}</strong><span>${esc(contractPlatform)} / ${esc(contractFormat)} · ${esc(previewContract?.aspect||'unknown')} aspect</span></div>
+        <p>Editor: <code>${esc(previewContract?.editor||'unsupported')}</code> · Preview: <code>${esc(previewContract?.preview||'unsupported')}</code></p>
+        <small>Format checks: ${esc((previewContract?.checks||[]).join(' · '))}</small>
+      </section>`);
+      if(selGroup==='facebook'&&f.format==='carousel'){
+        pv.insertAdjacentHTML('beforeend',`<section class="carousel-preview" aria-label="Carousel slide preview"><h3>Carousel preview · 3 slides</h3><div class="carousel-preview-track">${f.carouselSlides.map((copy,i)=>`<article class="carousel-preview-card"><small>SLIDE ${i+1} / 3</small><p>${esc(copy)}</p></article>`).join('')}</div></section>`);
+      }
+      if(selectedMedia && mediaObjectUrl){
+        const isVideo=selectedMedia.type.startsWith('video/');
+        pv.insertAdjacentHTML('beforeend',isVideo
+          ? `<div class="creative-live-slot"><strong>Selected video · local preview</strong><video class="creative-live-media" controls playsinline preload="metadata" src="${mediaObjectUrl}"></video></div>`
+          : `<div class="creative-live-slot"><strong>Selected image · destination preview</strong><img class="creative-live-media" alt="Selected image in destination preview" src="${mediaObjectUrl}" style="object-position:${mediaCrop.x}% ${mediaCrop.y}%;transform:scale(${mediaCrop.zoom/100})"></div>`);
+      }
+      const workbench=$c('cmp-media-workbench'), controls=$c('cmp-media-controls');
+      if($c('cmp-media-zoom')) $c('cmp-media-zoom').value=mediaCrop.zoom;
+      if($c('cmp-media-x')) $c('cmp-media-x').value=mediaCrop.x;
+      if($c('cmp-media-y')) $c('cmp-media-y').value=mediaCrop.y;
+      if(workbench){
+        if(selectedMedia && mediaObjectUrl){
+          const isVideo=selectedMedia.type.startsWith('video/');
+          workbench.innerHTML=(isVideo
+            ? `<video class="media-live-preview" controls playsinline preload="metadata" src="${mediaObjectUrl}"></video>`
+            : `<img class="media-live-preview" alt="Selected media local preview" src="${mediaObjectUrl}" style="object-fit:cover;transform:scale(${mediaCrop.zoom/100});object-position:${mediaCrop.x}% ${mediaCrop.y}%">`)
+            +`<small>${esc(selectedMedia.name)} · ${(selectedMedia.size/1048576).toFixed(2)} MB · local preview only · not uploaded</small>`;
+          if(controls) controls.hidden=isVideo;
+        }else{
+          workbench.innerHTML='<span class="media-empty">No media selected. The destination preview uses its template placeholder.</span>';
+          if(controls) controls.hidden=true;
+        }
+      }
     }
     function saveDraft(){ try{ localStorage.setItem('edos_composer_draft',JSON.stringify({
       text:selGroup==='facebook'?val('cmp-text'):draft.text||'',socialText:['tiktok','x','telegram','whatsapp'].includes(selGroup)?val('cmp-text'):draft.socialText||'',gtext:selGroup==='google'?val('cmp-text'):draft.gtext||'',
@@ -3595,6 +3691,7 @@ function openComposer(){
       tags:val('cmp-tags'),feeling:val('cmp-feeling'),place:val('cmp-place'),placeOn:checked('cmp-place-on'),
       ig:checked('cmp-ig'),threads:checked('cmp-threads'),ai:$c('cmp-ai')?checked('cmp-ai'):draft.ai!==false,bg,
       format:val('cmp-format')||draft.format||'post',comments:val('cmp-comments')||draft.comments||'',
+      carouselSlides:[1,2,3].map(n=>val('cmp-slide-'+n)||((draft.carouselSlides||[])[n-1]||'')),
       ctaKind:val('cmp-cta-kind')||draft.ctaKind||'',keyword:val('cmp-keyword')||draft.keyword||'',
       ytFormat:val('cmp-yt-format')||draft.ytFormat||'youtube-long',ytTitle:val('cmp-yt-title')||draft.ytTitle||'',
       ytDesc:selGroup==='youtube'?val('cmp-text'):draft.ytDesc||'',ytTags:val('cmp-yt-tags')||draft.ytTags||'',
@@ -3607,9 +3704,32 @@ function openComposer(){
           saveDraft(); draw(); }));
       sh.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{ bg=b.dataset.bg;
         sh.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-checked',x===b)); saveDraft(); draw(); });
-      if($c('cmp-file')) $c('cmp-file').onchange=()=>{ const file=$c('cmp-file').files[0];
-        $c('cmp-media-note').textContent=file?(file.size>25*1024*1024?'Over 25MB — compress or use hosted link'
-          :file.name+' · '+(file.size/1048576).toFixed(1)+'MB · attaches after insert, QA pending'):''; draw(); };
+      const fileInput=$c('cmp-file'), drop=$c('cmp-drop');
+      function chooseLocalMedia(file){
+        const note=$c('cmp-media-note');
+        if(!file) return;
+        const validation=window.EDOS_MEDIA_ASSETS?.validateFile(file);
+        if(!validation?.ok){ if(note) note.textContent=validation?.reason||'Media validation is unavailable.'; return; }
+        if(mediaObjectUrl) URL.revokeObjectURL(mediaObjectUrl);
+        selectedMedia=file; mediaObjectUrl=URL.createObjectURL(file); mediaCrop={zoom:100,x:50,y:50};
+        if(note) note.textContent='Local preview ready. Secure upload is not configured; this file cannot be submitted to Approvals.';
+        draw();
+      }
+      if(fileInput) fileInput.onchange=()=>chooseLocalMedia(fileInput.files?.[0]);
+      if(drop){
+        drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragover');});
+        drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-dragover');});
+        drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragover');chooseLocalMedia(e.dataTransfer?.files?.[0]);});
+      }
+      ['zoom','x','y'].forEach(key=>$c('cmp-media-'+key)?.addEventListener('input',e=>{
+        mediaCrop[key==='zoom'?'zoom':key]=Number(e.target.value); draw();
+      }));
+      if($c('cmp-media-reset')) $c('cmp-media-reset').onclick=()=>{mediaCrop={zoom:100,x:50,y:50};
+        ['zoom','x','y'].forEach(k=>{if($c('cmp-media-'+k))$c('cmp-media-'+k).value=mediaCrop[k];});draw();};
+      if($c('cmp-media-remove')) $c('cmp-media-remove').onclick=()=>{
+        if(mediaObjectUrl) URL.revokeObjectURL(mediaObjectUrl);mediaObjectUrl=null;selectedMedia=null;
+        if(fileInput)fileInput.value='';draw();if($c('cmp-media-note'))$c('cmp-media-note').textContent='Media removed from local preview.';
+      };
       if($c('cmp-mock')) $c('cmp-mock').onclick=async()=>{ const out=$c('cmp-mock-out');
         const f=fields(); if(!f.pkg){ out.textContent='Facebook packages only.'; return; }
         const errs=validateFbPackage(parseFbPackage(f.body));
@@ -3646,6 +3766,13 @@ function openComposer(){
     }).catch(()=>{});
     $c('cmp-send').onclick=async()=>{
       const msg=$c('cmp-msg'), f=fields(), d=dest(), channel=channelId();
+      const contractPlatform=selGroup==='website'?'website':selGroup;
+      const contractFormat=selGroup==='google'?'post':selGroup==='website'?'article':f.format||'post';
+      const creativeContract=globalThis.EDOS_CREATIVE_REGISTRY?.resolve(contractPlatform,contractFormat);
+      if(!creativeContract?.supported){
+        msg.innerHTML='<span class="pill bad">Unsupported creative format — blocked</span> '+esc(creativeContract?.reason||'The platform/format registry is unavailable. No generic editor fallback is permitted.');
+        return;
+      }
       if(f.countKind){ const s=charStatus(f.countKind,f.countLen);
         if(s.over){ msg.innerHTML='<span class="pill bad">Over limit — blocked</span> '+esc(s.msg); return; } }
       if(selGroup==='youtube'){ if(!val('cmp-yt-title')){ msg.textContent='Write the video title first (≤100 characters).'; return; }
@@ -3659,6 +3786,8 @@ function openComposer(){
       if(!val('cmp-text')){ msg.textContent='Write the exact text first.'; return; }
       if(selGroup==='facebook'&&f.threadOk===false){
         msg.innerHTML='<span class="pill bad">Thread blocked</span> A thread package needs 5–10 numbered comments — this has '+f.threadCount+'.'; return; }
+      if(selGroup==='facebook'&&f.carouselOk===false){
+        msg.innerHTML='<span class="pill bad">Carousel blocked</span> Add copy to all three slide cards before submitting for review.'; return; }
       if(selGroup==='facebook'&&/^offer-/.test(val('cmp-cta-kind'))){
         msg.innerHTML='<span class="pill bad">Phase-gated</span> Offer CTAs are Month 2–3 only — Month 1 is no selling.'; return; }
       if(selGroup==='google'){ const cta=val('cmp-cta');
@@ -3667,9 +3796,10 @@ function openComposer(){
       if(!sbToken()){ saveDraft();
         msg.innerHTML='<span class="pill bad">Login first (More → Owner login)</span> Draft saved on this device — not inserted, nothing faked.';
         return; }
-      const link=val('cmp-link'), file=$c('cmp-file')&&$c('cmp-file').files[0];
+      const link=val('cmp-link'), file=selectedMedia||($c('cmp-file')&&$c('cmp-file').files[0]);
       if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
-      if(file&&file.size>25*1024*1024){ msg.textContent='Media over 25MB — compress or use hosted link.'; return; }
+      if(file){ msg.textContent='This file is available in the local preview only. Secure authenticated upload is not configured, so it cannot be submitted to Approvals. Use an approved HTTPS hosted asset or remove the local file.'; return; }
+      if(link&&!/^https:\/\//.test(link)){ msg.textContent='Hosted link must start with https://'; return; }
       const intent=['Create post',selGroup,d.name,
         selGroup==='facebook'?('format '+f.format+' · first-comment CTA '+(f.pkg?f.pkg.ctaKind:'')
           +' · ref '+(f.pkg?f.pkg.emb:'')+(f.format==='thread'?' · thread '+f.threadCount+' comments, counts as 1':'')
@@ -3695,12 +3825,13 @@ function openComposer(){
         const [post]=await sbFetch('/rest/v1/pipeline_posts',{method:'POST',
           headers:{Prefer:'return=representation'},
           body:JSON.stringify({channel_id:channel,title:f.title,body:f.body,format:f.format,
-            originator:intent,status:'awaiting'})});
+            originator:intent,status:'awaiting',
+            external_ref:await stableExternalRef(channel,f.title,f.body)})});
         let mediaNote='';
         if(post&&(link||file)){ try{
             const [asset]=await sbFetch('/rest/v1/media_assets',{method:'POST',
               headers:{Prefer:'return=representation'},
-              body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link||('device-file:'+file.name),
+              body:JSON.stringify({kind:selGroup==='website'?'hero':selGroup==='youtube'?'thumbnail':'poster',storage_path:link,
                 hook:f.title.split(/\s+/).slice(0,6).join(' ')})});
             await sbFetch('/rest/v1/pipeline_posts?id=eq.'+post.id,{method:'PATCH',
               headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:asset.id})});
@@ -3740,11 +3871,21 @@ function feedKey(title,body){
     :String(body||'').replace(/---COMMENT---/g,'\n');
   return (String(title||'')+'|'+core).toLowerCase().replace(/\s+/g,' ').trim();
 }
+async function stableExternalRef(channel,title,body){
+  if(!globalThis.crypto?.subtle) throw new Error('Secure browser cryptography unavailable — import stopped safely.');
+  const canonical=[String(channel||'').trim().toLowerCase(),
+    String(title||'').trim().toLowerCase().replace(/\\s+/g,' '),
+    String(body||'').trim().replace(/\\r\\n/g,'\\n').replace(/[ \\t]+/g,' ').replace(/\\n{3,}/g,'\\n\\n')
+  ].join('\\u001f');
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
+  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  return 'edos-v2:'+hex;
+}
 async function feedClassify(items){
   const ch=(($('#feed-ch')||{}).value||'').trim();
   const fmtSel=(($('#feed-format')||{}).value||'auto');
   const dest=destinationOf(ch);
-  const seen=new Set(), tagged=items.map((x,i)=>{
+  const seen=new Set(), tagged=await Promise.all(items.map(async(x,i)=>{
     const k=feedKey(x.title,x.body);
     const dupInPaste=seen.has(k); seen.add(k);
     let pkgBody=x.body, formatTag='post';
@@ -3768,7 +3909,8 @@ async function feedClassify(items){
         pkgBody=x.body+'\n\n'+mediaSectionText({platform:platformOf(ch),format:formatTag,
           destId:dest?dest.id:ch,destName:dest?dest.name:destinationName(ch),
           title:x.title,main:x.body}); }
-    return {...x,key:k,dupInPaste,pkgBody,formatTag}; });
+    const external_ref=await stableExternalRef(ch,x.title,pkgBody);
+    return {...x,key:k,dupInPaste,pkgBody,formatTag,external_ref}; }));
   let heldUnknown=!sbToken();
   if(sbToken()&&!feedExisting){
     const rows=await sbFetch('/rest/v1/pipeline_posts?select=title,body&limit=1000');
@@ -3814,7 +3956,8 @@ async function renderFeedPreview(){
     btn.onclick=async()=>{ btn.disabled=true;
       try{ await sbFetch('/rest/v1/pipeline_posts',{method:'POST',headers:{Prefer:'return=minimal'},
           body:JSON.stringify(fresh.map(x=>({channel_id:ch,title:x.title,body:x.pkgBody,
-            format:x.formatTag,originator:src+' · format '+x.formatTag,status:'awaiting'})))});
+            format:x.formatTag,originator:src+' · format '+x.formatTag,status:'awaiting',
+            external_ref:x.external_ref})))});
         feedExisting=null;
         out.innerHTML='<p class="pill ok">Imported awaiting exact approval — nothing scheduled or posted. Review in Approvals.</p>';
         toast(fresh.length+' imported awaiting approval');

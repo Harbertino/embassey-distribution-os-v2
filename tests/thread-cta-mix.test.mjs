@@ -3,6 +3,7 @@
 // Run: node tests/thread-cta-mix.test.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
+await import('../src/creative-registry.js');
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -140,7 +141,7 @@ assert.ok(app.includes('return fbPackagePreview(p);'), 'destinationPreview uses 
 assert.ok(app.includes('No first-comment CTA attached yet'), 'legacy labelled honestly');
 assert.ok(css.includes('.fb-comment.is-cta') && css.includes('.fb-comment.is-thread')
   && css.includes('.mix-table'), 'phase18 css present');
-assert.ok(sw.includes('v29-joyful-journey'), 'SW bumped');
+assert.ok(sw.includes('v31-creative-studio'), 'SW cache version matches current creative-studio release');
 
 // --- Generation briefs: destination + format + thread/CTA rules travel ---
 const brief = P.generationBrief({destinationId:'fb-academy', source:'test', format:'thread'});
@@ -193,14 +194,14 @@ assert.ok(app.includes('real receipts only') && app.includes('not recorded'),
 
 // --- Accompanying media with EVERY package (02:43 refinement) ---
 assert.ok(pkg.body.includes('ACCOMPANYING MEDIA'), 'FB package carries media section');
-assert.ok(parsed.mediaPrompt && parsed.mediaPrompt.includes('4:5 Facebook poster'));
+assert.ok(parsed.mediaPrompt && parsed.mediaPrompt.includes('4:5'));
 assert.ok(parsed.mediaPrompt.includes('badge-seated, never bare/raw'));
 assert.ok(parsed.altText && parsed.altText.includes('Oshodi, Lagos'));
-assert.equal(P.mediaSpecFor('facebook','thread','fb-academy').aspect, '4:5 Facebook poster');
-assert.equal(P.mediaSpecFor('google','post','gbp-energy').aspect, '4:3 Google photo');
-assert.equal(P.mediaSpecFor('website','post','web-dlpilot').aspect, '16:9 website hero');
-assert.equal(P.mediaSpecFor('facebook','reel-20s','fb-vibes-studio').aspect, '9:16 reel cover');
-assert.ok(P.mediaSpecFor('facebook','carousel','fb-academy').aspect.includes('carousel slides'));
+assert.equal(P.mediaSpecFor('facebook','thread','fb-academy').aspect, '4:5');
+assert.equal(P.mediaSpecFor('google','post','gbp-energy').aspect, '4:3');
+assert.equal(P.mediaSpecFor('website','post','web-dlpilot').aspect, '16:9');
+assert.equal(P.mediaSpecFor('facebook','reel-20s','fb-vibes-studio').aspect, '9:16');
+assert.equal(P.mediaSpecFor('facebook','carousel','fb-academy').aspect, '4:5');
 assert.ok(P.mediaDesigner('carousel').includes('Nina'));
 assert.ok(P.mediaDesigner('reel-20s').includes('Theo'));
 assert.ok(P.mediaDesigner('thread').includes('Cleo'));
@@ -213,7 +214,7 @@ assert.ok(P.hookOf('AI does not pay you value does always').split(' ').length <=
 const ip = P.imagePromptFor({platform:'facebook',format:'thread',destId:'fb-energy',
   destName:'Embassey Energy',main:'Solar sizing starts with your load list, not guesswork.'});
 assert.ok(ip.prompt.includes('Solar green') && ip.prompt.includes('Footer: AI CHIEF tag with cropped headshot') && ip.prompt.includes('missing hard-parks'));
-assert.ok(brief.accompanying_media && brief.accompanying_media.aspect === '4:5 Facebook poster');
+assert.ok(brief.accompanying_media && brief.accompanying_media.aspect === '4:5');
 assert.ok(brief.template_rules.includes('ACCOMPANYING IMAGE WITH EVERY ITEM'));
 assert.ok(brief.template_rules.includes('posts without images did not get desired attention'));
 assert.ok(P.stripMediaSection(pkg.body).includes('MAIN POST')

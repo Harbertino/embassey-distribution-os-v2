@@ -63,7 +63,7 @@ assert.ok(parsed.tags.includes('Embassey'));
 assert.ok(parsed.chapters.includes('00:00'));
 assert.ok(parsed.pinned.includes('whatsapp.com/channel/0029Va6oOwG5q08b2bDpsq0x'));
 assert.ok(parsed.disclosure.includes('realistic AI'));
-assert.ok(parsed.thumbnailPrompt.includes('16:9 YouTube thumbnail'));
+assert.ok(parsed.thumbnailPrompt.includes('16:9'));
 assert.ok(parsed.thumbnailPrompt.includes('AI CHIEF PRIEST'));
 assert.ok(pkg.body.includes('counts as 1 in batch 25'));
 assert.ok(pkg.body.includes('e83ifr-2aqk') && pkg.body.includes('PRIVATE only'));
@@ -121,9 +121,9 @@ const fbBrief = generationBrief({ destinationId: 'fb-academy', source: 'test' })
 assert.ok(fbBrief.youtube_package_alongside.instruction.includes('ALONGSIDE'),
   'briefs produce YouTube package alongside others');
 assert.equal(mediaSpecFor('youtube', 'youtube-long', 'yt-aichiefpriesttv').aspect,
-  '16:9 YouTube thumbnail');
+  '16:9');
 assert.equal(mediaSpecFor('youtube', 'youtube-shorts', 'yt-aichiefpriesttv').aspect,
-  '9:16 YouTube Shorts cover');
+  '9:16');
 assert.ok(mosesChecklist({ channel_id: 'yt-aichiefpriesttv', body: pkg.body })
   .join(' ').includes('YouTube AI-use disclosure'));
 
@@ -139,7 +139,7 @@ for (const t of ['youtubeChannelCardHTML', 'youtubePreview', 'more-youtube', 'mx
 assert.ok(data.includes("id: 'youtube'") && data.includes('AI CHIEF PRIEST TV'));
 assert.ok(data.includes('Other platforms'));
 assert.ok(css.includes('.yt-post') && css.includes('data-group="youtube"'));
-assert.ok(sw.includes('v29-joyful-journey'));
+assert.ok(sw.includes('v30-pwa-assets'));
 // Phase 19d private upload receipt synced everywhere, public still gated.
 assert.deepEqual(YT_CHANNEL.privateTest, {videoId:'e83ifr-2aqk',
   title:'2027 No Go Wait For You — AI No Dey Pay Anybody | AI Chief Priest TV',

@@ -1,6 +1,9 @@
 // Phase 26 unified pain-story + proof-flow strategy invariants — pure logic, no network.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
+globalThis.window = globalThis;
+await import('../src/creative-registry.js');
+await import('../src/platform-compliance.js');
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const pure = app.split('/*PURE24*/')[1].split('/*/PURE24*/')[0]
   + app.split('/*PURE17*/')[1].split('/*/PURE17*/')[0]
@@ -53,31 +56,36 @@ assert.ok(F.mosesChecklist({channel_id:'tt-embassydigital', body:'hi'}).join(' '
 
 // Approver: generic / no-pain / no-story park; proof+mindset required for Safe.
 const ok = { flag:'compliant', reason:'ok', warnings:[] };
+const policyCtx = { peers:[], validation:ok, contentHash:'copy-v1', visualHash:'visual-v1',
+  complianceEvidence:{ platform:'tiktok', destinationId:'tt-embassydigital', format:'tiktok-video',
+    sourceUrl:'https://www.tiktok.com/community-guidelines', verifiedAt:new Date().toISOString(),
+    policyVersion:'2026-12', contentHash:'copy-v1', visualHash:'visual-v1',
+    checks:[{mandatory:true,result:'pass',evidence:'Official policy checked for test fixture.'}] } };
 const base = { id:1, channel_id:'tt-embassydigital', title:'Sunday night notes steal rest', media_id:9,
   format:'tiktok-video', media_asset:{id:9,qa_score:95,qa_passed:true,hook:'Notes steal rest',storage_path:'posters/x.png',footer_tag:true} };
 const good = { ...base, body:'Last week in Oshodi, a teacher was stuck: Sunday-night notes steal her rest, that problem hurts. '
-  + 'Here is the step system — proof: 4,710 scheme topics built in, from suffering to system. Follow and comment your subject.\n'
-  + 'Media spec: 9:16 TikTok cover · Division colour: Media purple #9333EA\n'
-  + 'Image prompt (stored): Create a 9:16 TikTok cover. Topic-connected emotional visual storytelling scene: teacher in classroom at night, neon purple glow on Embassey navy. Hook value: plan faster.\n'
-  + 'Hook: Notes steal rest\nAlt text: Teacher planning lessons, purple. Footer: AI CHIEF tag with cropped headshot, neon ring.' };
-let a = F.chiefAssess(good, { peers:[], validation:ok });
+  + 'Here is the step system — proof: 4,710 scheme topics built in, from suffering to system. Follow and comment your subject.\\n'
+  + 'Media spec: 9:16 TikTok cover · Division colour: Media purple #9333EA\\n'
+  + 'Image prompt (stored): Create a 9:16 TikTok cover. Topic-connected emotional visual storytelling scene: teacher in classroom at night, neon purple glow on Embassey navy. Hook value: plan faster.\\n'
+  + 'Hook: Notes steal rest\\nAlt text: Teacher planning lessons, purple. Footer: AI CHIEF tag with cropped headshot, neon ring.' };
+let a = F.chiefAssess(good, policyCtx);
 assert.equal(a.lane, 'safe', a.defects.join(' | '));
 for (const body of ['We are excited to announce our new programme. Follow and comment today please now.',
   'In today\'s fast-paced world, unlock your potential with us. Follow and comment today please.',
   'Teachers struggle with lesson notes and it is a problem. Here is the step system, proof: 4,710 scheme topics, from suffering to system. Follow and comment.']) {
-  a = F.chiefAssess({ ...good, body: body + '\n' + good.body.split('\n').slice(1).join('\n') }, { peers:[], validation:ok });
+  a = F.chiefAssess({ ...good, body: body + '\\n' + good.body.split('\\n').slice(1).join('\\n') }, policyCtx);
   assert.equal(a.lane, 'park', body);
 }
 a = F.chiefAssess({ ...good, body: good.body.replace('proof: 4,710 scheme topics built in, from suffering to system. ', '') },
-  { peers:[], validation:ok });
+  policyCtx);
 assert.notEqual(a.lane, 'safe', 'no proof beat never Safe');
 assert.ok(a.defects.join(' ').includes('proof'));
 // Month-1 algorithm training: selling/ads park; ledger compounds.
 for (const t of ['MONTH-1 ALGORITHM-TRAINING MODE','NO marketing, NO selling, NO ads','train the Facebook/YouTube',
   'LEARNING LEDGER','more optimal, productive and precise than human managers'])
   assert.ok(F.UNIFIED_CONTENT_STRATEGY.includes(t), t);
-a = F.chiefAssess({ ...good, body: good.body.replace('Follow and comment your subject.', 'Enrol now, only \u20a640,000, buy now!') },
-  { peers:[], validation:ok });
+a = F.chiefAssess({ ...good, body: good.body.replace('Follow and comment your subject.', 'Enrol now, only ₦40,000, buy now!') },
+  policyCtx);
 assert.equal(a.lane, 'park', 'Month-1 selling parks');
 assert.ok(a.defects.join(' ').includes('Month-1'));
 const brief26 = F.generationBrief({destinationId:'fb-academy', source:'test'});
