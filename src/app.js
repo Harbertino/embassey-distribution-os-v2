@@ -1994,7 +1994,17 @@ async function loadMediaLibrary(){
   const box=$('#live-media'); if(!box) return;
   if(!sbToken()){ box.innerHTML='<h2>Media Library (private)</h2><div class="empty">Login to manage private media. Nothing is public.</div>'; return; }
   let assets=[];
-  try{ assets=await sbFetch('/rest/v1/media_assets?select=id,kind,original_filename,mime_type,size_bytes,upload_status,qa_score,qa_passed,sha256,created_at,parent_asset_id&upload_status=neq.deleted&order=id.desc&limit=100'); }
+  try{
+    /* Orphan cleanup: soft-deleted rows from replace/delete get their
+       Storage object and metadata row removed with the owner session. */
+    try{ const dead=await sbFetch('/rest/v1/media_assets?select=id,storage_bucket,storage_path&upload_status=eq.deleted&limit=50');
+      for(const d of dead){ if(!d.storage_path) continue;
+        const del=await fetch(SB_URL+'/storage/v1/object/'+d.storage_bucket,{method:'DELETE',
+          headers:{apikey:sbKey(),Authorization:'Bearer '+sbToken(),'Content-Type':'application/json'},
+          body:JSON.stringify({prefixes:[d.storage_path]})});
+        if(del.ok) await sbFetch('/rest/v1/media_assets?id=eq.'+d.id,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+      } }catch{}
+    assets=await sbFetch('/rest/v1/media_assets?select=id,kind,original_filename,mime_type,size_bytes,upload_status,qa_score,qa_passed,sha256,created_at,parent_asset_id&upload_status=neq.deleted&order=id.desc&limit=100'); }
   catch(e){ box.innerHTML='<h2>Media Library (private)</h2><div class="empty">Media load failed: '+esc(e.message)+'</div>'; return; }
   const fmtSize=n=>n?((n/1048576)>=1?(n/1048576).toFixed(2)+' MB':Math.round(n/1024)+' KB'):'—';
   box.innerHTML='<h2>Media Library (private)</h2>'
@@ -2057,11 +2067,18 @@ async function loadMediaLibrary(){
     if(!file) return;
     st.textContent='Uploading replacement…';
     try{
+      const [oldAsset]=await sbFetch('/rest/v1/media_assets?id=eq.'+oldId+'&select=id,storage_bucket,storage_path');
       const up=await window.EDOS_MEDIA_ASSETS.upload({file,accessToken:sbToken(),config:window.EDOS_CONFIG});
       await sbFetch('/rest/v1/pipeline_posts?media_id=eq.'+oldId+'&status=eq.awaiting',
         {method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:up.mediaId})});
       await sbFetch('/rest/v1/media_assets?id=eq.'+oldId,
         {method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({upload_status:'deleted'})});
+      if(oldAsset?.storage_path){
+        const del=await fetch(SB_URL+'/storage/v1/object/'+oldAsset.storage_bucket,{method:'DELETE',
+          headers:{apikey:sbKey(),Authorization:'Bearer '+sbToken(),'Content-Type':'application/json'},
+          body:JSON.stringify({prefixes:[oldAsset.storage_path]})});
+        if(del.ok) await sbFetch('/rest/v1/media_assets?id=eq.'+oldId,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+      }
       st.textContent='Replaced ✓ new mediaId '+up.mediaId+'; awaiting posts repointed; old asset soft-deleted.';
       toast('Media replaced ✓ new mediaId '+up.mediaId);
       await loadMediaLibrary();
