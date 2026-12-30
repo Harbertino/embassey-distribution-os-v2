@@ -3367,7 +3367,7 @@ function flagCounts(rows){
 }
 function openComposer(){
   let draft={}; try{ draft=JSON.parse(localStorage.getItem('edos_composer_draft')||'{}'); }catch{}
-  let openGroup='facebook', selGroup='facebook', selId='fb-academy', liveIds={};
+  let openGroup=null, selGroup=null, selId=null, liveIds={};
   const row=(icon,label,status,note,control)=>`<div class="composer-row">
     <span class="composer-ic">${toolIcon(icon)}</span>
     <span class="composer-main"><strong>${label}</strong> <span class="pill ${status==='Ready'?'ok':status==='Gated'?'bad':'navy'}">${status}</span>
@@ -3391,23 +3391,25 @@ function openComposer(){
        <label>or hosted media URL (HTTPS) <input id="cmp-link" type="url" placeholder="https://…"></label>
        <span id="cmp-media-note" aria-live="polite"></span>
      </div>`);
-  const pickerHTML=()=>`<div class="dest-picker" role="group" aria-label="Choose where this post goes">
-    <p class="dest-step"><strong>1 · Where is this post going?</strong> <small>One group open at a time.</small></p>
-    ${CREATE_GROUPS.map(g=>`<section class="dest-group ${openGroup===g.id?'is-open':''}" data-group="${g.id}">
-      <button type="button" class="dest-head" data-dest-group="${g.id}" aria-expanded="${openGroup===g.id}"
-        title="Open ${esc(g.label)} — closes the other groups">${brandIcon(g.id,40)}
-        <span><strong>${esc(g.label)}</strong><small>${esc(g.note)}${selGroup===g.id?' · selected: '+esc(g.destinations.find(d=>d.id===selId)?.name||''):''}</small></span>
-        <span class="dest-chev" aria-hidden="true">${openGroup===g.id?'▾':'▸'}</span></button>
-      <div class="dest-list" ${openGroup===g.id?'':'hidden'}>
-      ${g.destinations.map(d=>`<button type="button" class="dest-row ${selId===d.id?'is-selected':''}"
+  const pickerHTML=()=>{
+    if(!selGroup) return `<div class="dest-picker dest-platform-step" role="group" aria-label="Choose a platform">
+      <p class="dest-step"><strong>1 · Choose a platform</strong> <small>Choose the channel first. You will only see destinations for that platform.</small></p>
+      <div class="dest-platform-grid">${CREATE_GROUPS.map(g=>`<button type="button" class="dest-platform-card" data-dest-group="${g.id}">
+        ${brandIcon(g.id,40)}<span><strong>${esc(g.label)}</strong><small>${esc(g.note)}</small></span><span aria-hidden="true">→</span></button>`).join('')}</div></div>`;
+    const g=CREATE_GROUPS.find(x=>x.id===selGroup);
+    return `<div class="dest-picker dest-destination-step" role="group" aria-label="Choose a destination">
+      <button type="button" class="tool dest-back-platform" data-back-platform>← All platforms</button>
+      <p class="dest-step"><strong>2 · Choose a destination</strong> <small>${esc(g.label)} · ${esc(g.note)}</small></p>
+      <div class="dest-list dest-list-focused">${g.destinations.map(d=>`<button type="button" class="dest-row ${selId===d.id?'is-selected':''}"
         data-dest="${d.id}" data-dest-of="${g.id}" aria-pressed="${selId===d.id}"
         title="Create for ${esc(d.name)}">${destIcon(g.id,34)}
         <span><strong>${esc(d.name)}</strong><small>${esc(d.sub)}${liveIds[d.id]?' · live channel '+esc(liveIds[d.id]):''}</small></span>
         ${d.badge?`<span class="pill ${d.verified===true||d.route==='vercel'?'ok':d.verified===false||d.route==='netlify-blocked'||d.route==='youtube-api-gated'||d.gated?'bad':'navy'}">${esc(d.badge)}</span>`:''}
-        <span class="dest-check" aria-hidden="true">${selId===d.id?'✓':''}</span></button>`).join('')}
-      </div></section>`).join('')}</div>`;
+        <span class="dest-check" aria-hidden="true">${selId===d.id?'✓':''}</span></button>`).join('')}</div></div>`;
+  };
   const templateHTML=()=>{
     const g=CREATE_GROUPS.find(x=>x.id===selGroup), d=g.destinations.find(x=>x.id===selId);
+    if(!selGroup||!selId) return `<section class="composer-step-empty"><strong>3 · Your composer will appear here</strong><p>Select a platform, then one destination. The matching format and editor will load here.</p></section>`;
     if(selGroup==='facebook') return `<p class="dest-step"><strong>2 · Facebook post</strong> <small>${esc(d.name)} · media 4:5 portrait / 1.91:1 link / 1:1 / 9:16 reel</small></p>
     <label>Format tag (weekly mix rotation) <select id="cmp-format">${FORMAT_TAGS.filter(f=>['thread','long-authority','single-image-hook','carousel','reel-20s','question','post'].includes(f.id)).map(f=>`<option value="${f.id}" ${(draft.format||'post')===f.id?'selected':''}>${esc(f.label)}</option>`).join('')}</select></label>
     <label class="sr" for="cmp-text">Main post text</label>
@@ -3745,10 +3747,13 @@ function openComposer(){
     }
     function renderPicker(){ $c('cmp-picker').innerHTML=pickerHTML();
       sh.querySelectorAll('[data-dest-group]').forEach(b=>b.onclick=()=>{
-        openGroup=accordionNext(openGroup,b.dataset.destGroup); renderPicker(); });
+        selGroup=b.dataset.destGroup; selId=null; openGroup=selGroup;
+        renderPicker(); $c('cmp-template').innerHTML=templateHTML(); });
+      sh.querySelectorAll('[data-back-platform]').forEach(b=>b.onclick=()=>{
+        selGroup=null; selId=null; openGroup=null; renderPicker();
+        $c('cmp-template').innerHTML=templateHTML(); });
       sh.querySelectorAll('[data-dest]').forEach(b=>b.onclick=()=>{
         selGroup=b.dataset.destOf; selId=b.dataset.dest;
-        openGroup=accordionSelect(openGroup,selGroup); /* selecting closes every other group */
         slugTouched=false; renderPicker(); $c('cmp-template').innerHTML=templateHTML(); bindTemplate(); });
     }
     renderPicker(); bindTemplate();
