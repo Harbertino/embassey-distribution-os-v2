@@ -78,8 +78,10 @@ const offerPkg = P.buildFbPackage({main:'Hook.', format:'post', destId:'fb-acade
   destName:'Academy', ctaKind:'offer-session', ctaText:'Buy now ₦15,000'});
 assert.ok(P.validateFbPackage(P.parseFbPackage(offerPkg.body)).join(' ')
   .includes('NOT active in Month 1'));
-assert.ok(app.includes('<optgroup label="Month 2–3 offers — phase-gated, NOT active Month 1'),
-  'composer gates offer CTAs');
+assert.ok(!app.includes('<optgroup label="Month 2–3 offers — phase-gated, NOT active Month 1'),
+  'phase-gated offers are hidden from the Month 1 selector');
+assert.ok(app.includes('Month 2–3 sales CTAs remain locked and are intentionally hidden here'),
+  'composer explains the hidden phase gate');
 assert.ok(app.includes("msg.innerHTML='<span class=\"pill bad\">Phase-gated</span>"),
   'send handler blocks offer CTA in Month 1');
 // Trackable EMB ref + receipt fields in every package.
