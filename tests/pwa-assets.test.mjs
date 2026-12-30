@@ -58,7 +58,7 @@ assert.match(css, /\.creative-live-media/, 'destination media preview is styled 
 
 assert.match(app, /window\.EDOS_MEDIA_ASSETS\?\.validateFile/, 'composer uses shared media validation');
 assert.match(sw, /src\/media-assets\.js/, 'service worker precaches secure media module');
-assert.match(sw, /v31-creative-studio/, 'Creative Studio assets use a new PWA cache version');
+assert.match(sw, /v32-media-derivatives/, 'Creative Studio assets use a new PWA cache version');
 
 assert.match(app, /const mediaOn=\(\)=>!!\(selectedMedia/, 'drag-dropped media participates in composer state');
 assert.match(app, /const link=val\('cmp-link'\), file=selectedMedia/, 'local drag/drop media is blocked from approval insertion until upload');
