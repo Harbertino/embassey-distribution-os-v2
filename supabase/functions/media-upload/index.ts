@@ -6,7 +6,7 @@ const BUCKET = "edos-staging-media";
 const MAX_BYTES = 25 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"]);
 function corsHeaders(origin: string | null): HeadersInit {
-  const allowed = (Deno.env.get("EDOS_ALLOWED_ORIGIN") || "").trim();
+  const allowed = "https://embassey-distribution-os-staging.pages.dev";
   const headers: Record<string,string> = {
     "Vary":"Origin",
     "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-media-mime, x-media-filename",
@@ -16,7 +16,7 @@ function corsHeaders(origin: string | null): HeadersInit {
   return headers;
 }
 function originAllowed(origin: string | null): boolean {
-  const allowed = (Deno.env.get("EDOS_ALLOWED_ORIGIN") || "").trim();
+  const allowed = "https://embassey-distribution-os-staging.pages.dev";
   return !!origin && !!allowed && origin === allowed;
 }
 
