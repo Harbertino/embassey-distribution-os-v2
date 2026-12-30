@@ -3432,12 +3432,11 @@ function openComposer(){
       ${[1,2,3].map(n=>`<article class="carousel-slide-edit"><strong>Slide ${n}${n===1?' · Cover':''}</strong><label class="sr" for="cmp-slide-${n}">Slide ${n} copy</label><textarea id="cmp-slide-${n}" data-carousel-slide="${n}" rows="3" maxlength="220" placeholder="${n===1?'Cover hook — concise and clear':'One idea for this slide'}">${esc((draft.carouselSlides||[])[n-1]||'')}</textarea><small class="carousel-slide-count" data-slide-count="${n}">0 / 220</small></article>`).join('')}
       <p id="cmp-carousel-status" class="char-count" aria-live="polite"></p>
     </section>
-    <label>First-comment CTA (capture, pinned first) <select id="cmp-cta-kind">
+    <label>First-comment CTA (Month 1) <select id="cmp-cta-kind">
       ${CTA_MONTH1.map(c=>`<option value="${c.id}" ${(draft.ctaKind||ctaRotation(d.id,0))===c.id?'selected':''}>${esc(c.label)}</option>`).join('')}
-      <optgroup label="Month 2–3 offers — phase-gated, NOT active Month 1 (locked prices)">
-      ${CTA_MONTH23.map(c=>`<option value="${c.id}" disabled>${esc(c.label)}</option>`).join('')}</optgroup></select></label>
+    </select></label>
     <label>Keyword (keyword CTA → funnel/CRM) <select id="cmp-keyword">${CTA_KEYWORDS.map(k=>`<option ${(draft.keyword||pageKeyword(d.id))===k?'selected':''}>${k}</option>`).join('')}</select></label>
-    <p><small>CTA rotation for this Page: ${[0,1,2,3].map(k=>ctaRotation(d.id,k)).join(' → ')}. Month 1: no selling. Pin where Meta API allows, otherwise manual pin. Trackable EMB ref is attached automatically.</small></p>
+    <p><small>CTA rotation for this Page: ${[0,1,2,3].map(k=>ctaRotation(d.id,k)).join(' → ')}. Month 1: no selling. Month 2–3 sales CTAs remain locked and are intentionally hidden here. Pin where Meta API allows, otherwise manual pin. Trackable EMB ref is attached automatically.</small></p>
     ${previewToggle()}<div id="cmp-preview" aria-live="polite"></div>
     <p><button type="button" class="tool" id="cmp-mock" title="Sandbox mock of main → CTA → comments — publishes nothing">${toolIcon('approve')}<span>Mock publish sequence (sandbox)</span></button>
     <span id="cmp-mock-out" aria-live="polite"></span></p>
