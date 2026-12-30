@@ -1785,7 +1785,7 @@ function openReview(){
               headers:{Prefer:'return=minimal'},
               body:JSON.stringify({status:'approved',approved_exact_text:p.body,
                 approved_media_id:boundMediaId,approved_media_sha256:boundSha,
-                approved_at:new Date().toISOString(),approved_by:session()?.user?.email||'owner',
+                approved_at:new Date().toISOString(),approved_by:session()?.user?.id||null,
                 media_waiver:!!p.media_waiver||state.waivers.has(p.id)})});
             done.push(p);
           }catch(e){ failed.push(p.title+': '+friendly(e)); } }
