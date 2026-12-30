@@ -11,7 +11,7 @@
     return {ok:true,kind:file.type.startsWith('video/')?'video':'image',mime:file.type,size:file.size};
   }
   function safeFilename(name){
-    const base=String(name||'asset').normalize('NFKC').replace(/\\.\\./g,'-').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^[.-]+|[.-]+$/g,'').slice(0,100);
+    const base=String(name||'asset').normalize('NFKC').replace(/\.\./g,'-').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^[.-]+|[.-]+$/g,'').slice(0,100);
     return base||'asset';
   }
   function objectPath(userId,fileName,id){
@@ -20,8 +20,9 @@
     return String(userId)+'/'+String(id)+'/'+safeFilename(fileName);
   }
   function endpoint(config,name){
-    const base=String(config?.supabaseUrl||'').replace(/\\/$/,'');
-    if(!/^https:\\/\\//.test(base)) throw new Error('Supabase HTTPS endpoint is not configured.');
+    let base=String(config?.supabaseUrl||'');
+    if(base.endsWith('/')) base=base.slice(0,-1);
+    if(!base.startsWith('https://')) throw new Error('Supabase HTTPS endpoint is not configured.');
     return base+'/functions/v1/'+name;
   }
   async function upload({file,accessToken,config,fetchImpl=fetch}){
@@ -49,7 +50,8 @@
     });
     let payload={}; try{payload=await response.json();}catch{}
     if(!response.ok) throw new Error(payload.error||('Authenticated media preview failed ('+response.status+').'));
-    const base=String(config?.supabaseUrl||'').replace(/\\/$/,'');
+    let base=String(config?.supabaseUrl||'');
+    if(base.endsWith('/')) base=base.slice(0,-1);
     let parsed;
     try{parsed=new URL(payload.url);}catch{throw new Error('Preview response did not contain a valid URL.');}
     if(parsed.protocol!=='https:'||parsed.origin!==base||!parsed.pathname.includes('/storage/v1/object/sign/'))
